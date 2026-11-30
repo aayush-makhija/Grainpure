@@ -13,10 +13,10 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
-- [ ] Success criteria are measurable
-- [ ] Success criteria are technology-agnostic (no implementation details)
+- [x] Success criteria are measurable
+- [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
 - [x] Scope is clearly bounded
@@ -26,11 +26,11 @@
 
 - [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
-- [ ] Feature meets measurable outcomes defined in Success Criteria
+- [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
 ## Notes
 
-- Three stakeholder decisions remain in Edge Cases and need clarification before planning.
-- Success criteria and feature readiness will be revalidated after the three decisions are resolved.
-- Items marked incomplete require `/speckit-clarify` or `/speckit-plan` follow-up.
+- Specification reconciled with Grainpure_PRD_v1.1.pdf.
+- The attached `logo.jpg` is specified for all visible company branding.
+- Resolved decisions: rejected orders may be edited and resubmitted; dispatch corrections use audit-preserving reversals; Brokers receive creation and status details but no dispatch quantities or history in the initial release.

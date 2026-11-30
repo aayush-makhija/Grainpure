@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-grainpure-order-portal`
 
-**Created**: 2026-11-19
+**Created**: 2026-11-30
 
 **Status**: Draft
 
@@ -29,7 +29,7 @@ An Admin invites or directly creates Broker and Warehouse Supervisor accounts. I
 
 ### User Story 2 - Broker Customer and Order Management (Priority: P1)
 
-A Broker manages customers assigned to its own account and creates a multi-product order for a customer or for a separate self-customer record. The Broker reviews the order, submits it for approval, and can edit or cancel/resubmit it only while permitted by the order workflow.
+A Broker manages customers assigned to its own account and creates a multi-product order for a customer or for a separate self-customer record. The Broker reviews the order, submits it for approval, and may cancel or edit/resubmit it only while permitted by the order workflow.
 
 **Why this priority**: Order initiation is the central business entry point and must produce accurate, immutable-at-approval order items and totals.
 
@@ -42,6 +42,7 @@ A Broker manages customers assigned to its own account and creates a multi-produ
 3. **Given** active products and a selected customer, **When** the Broker adds products and quantities, **Then** the system retains each product as a separate order item and calculates the order total from the captured product prices.
 4. **Given** an order awaiting approval, **When** the Broker edits item quantities or products, **Then** item records and the total remain consistent and the change is recorded in history.
 5. **Given** an approved order, **When** the Broker attempts to edit or delete it, **Then** the system prevents the change.
+6. **Given** a submitted order still Pending Approval, **When** the originating Broker cancels it, **Then** it becomes Cancelled and remains available in history without allowing dispatch.
 
 ---
 
@@ -82,7 +83,7 @@ A Warehouse Supervisor views approved orders and records one or more dispatch tr
 
 ### User Story 5 - Role Dashboards, Search, and Operational History (Priority: P2)
 
-Authorized users see role-relevant dashboards and can search, filter, and sort operational records. Admins monitor the full operation, Brokers see their own records subject to visibility decisions, and Warehouse Supervisors focus on approved and partially dispatched work.
+Authorized users see role-relevant dashboards and can search, filter, and sort operational records. Admins monitor the full operation, Brokers see only their own orders and creation-level status, and Warehouse Supervisors focus on approved and partially dispatched work.
 
 **Why this priority**: Clear operational visibility reduces response time and enables efficient management while maintaining role and ownership boundaries.
 
@@ -91,7 +92,7 @@ Authorized users see role-relevant dashboards and can search, filter, and sort o
 **Acceptance Scenarios**:
 
 1. **Given** an authenticated Admin, **When** the dashboard loads, **Then** it shows operational totals, pending invitations, recent orders, and recent dispatches.
-2. **Given** an authenticated Broker, **When** the user searches or views an order, **Then** the results include only that Broker's orders and customers, subject to the approved order/dispatch visibility decision.
+2. **Given** an authenticated Broker, **When** the user searches or views an order, **Then** the results include only that Broker's own orders and customers, with creation and status details but no dispatch quantity or dispatch history.
 3. **Given** an authenticated Warehouse Supervisor, **When** the user opens the dashboard, **Then** it identifies approved and partially dispatched orders, pending quantities, recent dispatches, and dispatch history.
 4. **Given** search or filter controls, **When** a user enters valid criteria, **Then** matching records can be sorted and paginated without exposing unauthorized data.
 
@@ -106,9 +107,10 @@ Authorized users see role-relevant dashboards and can search, filter, and sort o
 - A Broker attempts to edit or cancel a submitted order after approval or attempts to access another Broker's customer or order.
 - A dispatch quantity is zero, negative, in a different or unsupported unit, or exceeds the remaining pending quantity.
 - Several dispatch submissions occur simultaneously for the last remaining quantity; only a valid final balance is accepted.
-- Rejected orders are returned to an editable state or cancellation state: [NEEDS CLARIFICATION: confirm whether rejected orders can be edited and resubmitted, including after any required confirmation].
-- A saved dispatch transaction needs correction: [NEEDS CLARIFICATION: confirm whether supervisors can edit or cancel dispatches and whether correction must use a reversal or audit-preserving workflow].
-- Broker visibility to order status and dispatch details: [NEEDS CLARIFICATION: confirm whether Brokers may see status and dispatch progress for their own orders or are limited to order creation and customer management].
+- Rejected orders return to an editable state for their originating Broker and can be corrected and resubmitted.
+- Saved dispatch corrections use reversal entries that retain the original dispatch and an auditable correction history.
+- Brokers see their own order creation details and status only; dispatch quantities and history are excluded for Brokers in the initial release.
+- An Admin changes an approved order only through reversal and replacement entries that retain original items, changed items, identity, timestamp, and reason; Broker edits remain blocked.
 
 ## Requirements _(mandatory)_
 
@@ -117,29 +119,29 @@ Authorized users see role-relevant dashboards and can search, filter, and sort o
 - **FR-001**: The system MUST support authentication and secure session management for Admin, Broker, and Warehouse Supervisor roles.
 - **FR-002**: The system MUST prevent protected workflows and pages from being accessed by unauthorized roles or account owners.
 - **FR-003**: Admin MUST be able to invite or directly create Broker and Warehouse Supervisor accounts and set or resend activation access.
-- **FR-004**: The system MUST generate unique, role-linked, expiring, single-use invitations and store only a hashed invitation-token representation.
+- **FR-004**: The system MUST generate unique, role-linked, expiring, single-use invitations and store only a hashed invitation-token representation. Unused invitations MUST expire 7 days after issuance.
 - **FR-005**: The system MUST reject expired, revoked, or previously used invitations and expose invitation status and audit timestamps to Admin.
 - **FR-006**: Admin MUST be able to view, search, filter, add, edit, activate, and deactivate brokers and Warehouse Supervisors.
 - **FR-007**: Brokers MUST be able to manage customers associated with their own account, including a separate self-customer record.
 - **FR-008**: The system MUST prevent Brokers from viewing or managing customers or orders belonging to another Broker.
 - **FR-009**: Admin MUST be able to manage all customer records and add, edit, activate, deactivate, and price products.
-- **FR-010**: Brokers MUST be able to add only active products to a new order.
+- **FR-010**: Brokers MUST be able to add only active products to a new order. Product quantities MUST use the controlled unit assigned to the product and dispatch quantities MUST use that same unit.
 - **FR-011**: The system MUST store a unit price and item total at order creation and retain those values when product prices change later.
 - **FR-012**: An order MUST contain one order record and a separate order-item record for every product included.
 - **FR-013**: On submission, the system MUST generate a unique order number and place the order in Pending Approval.
 - **FR-014**: Broker editing MUST be allowed only before Admin approval and must not create silent or deleted submitted-order records.
 - **FR-015**: The system MUST record order creation, Broker/customer selection, products, quantities, submission, edits, status changes, approval, and rejection in operational history.
 - **FR-016**: Admin MUST be able to approve or reject a submitted order and must record approving identity or rejecting identity, timestamp, and rejection reason when applicable.
-- **FR-017**: Approved orders MUST become available for warehouse dispatch and MUST lock Broker editing of the order and its order items.
-- **FR-018**: Rejected orders MUST not be dispatchable and must follow the stakeholder-approved edit/resubmission policy recorded in the final specification.
+- **FR-017**: Approved orders MUST become available for warehouse dispatch and MUST prevent ordinary Broker editing of the order or order items. Admin changes to an approved order MUST use an audit-preserving reversal and replacement workflow and MUST preserve dispatch quantities, historical decisions, and the reason for the change.
+- **FR-018**: Rejected orders MUST become editable to their originating Broker, allow item corrections, and permit resubmission into Pending Approval; rejected orders MUST remain nondispatchable. A Broker-originated cancellation MUST be available for orders in Pending Approval and MUST retain a cancellation status and audit history.
 - **FR-019**: Warehouse Supervisors MUST be able to record full, partial, and multiple dispatch transactions for approved orders without further Admin approval.
 - **FR-020**: Each dispatch transaction MUST record a unique dispatch number, order, Supervisor, date/time, remarks, and separate dispatch items for each included order item.
-- **FR-021**: The system MUST reject dispatch quantities that are zero or negative and quantities that exceed the remaining pending quantity for the relevant order item.
-- **FR-022**: The system MUST preserve prior dispatch records and prevent ordinary workflows from overwriting or permanently deleting them.
+- **FR-021**: The system MUST reject dispatch quantities that are zero or negative, use a unit different from the order item, or exceed the remaining pending quantity for the relevant order item.
+- **FR-022**: The system MUST preserve prior dispatch records and prevent ordinary workflows from overwriting or permanently deleting them. Admin or Warehouse Supervisor users with correction authorization MUST be able to initiate reversal entries; reversals MUST record identity, timestamp, reason, and affected quantities and MUST recompute pending quantities atomically.
 - **FR-023**: The system MUST validate dispatch quantities atomically and prevent over-dispatch during concurrent dispatch attempts.
 - **FR-024**: The system MUST calculate dispatched quantity and pending quantity for every order item and calculate Product and overall order status automatically.
 - **FR-025**: The system MUST mark an order Completed only when every order item is fully dispatched.
-- **FR-026**: The system MUST retain completed order and dispatch history and make it searchable and filterable according to role permissions.
+- **FR-026**: The system MUST retain completed order and dispatch history and make it searchable and filterable according to role permissions. Brokers MUST be able to view only creation details and order status for their own orders, not dispatched quantities or dispatch history.
 - **FR-027**: Admin dashboards MUST show order totals by status, Broker and Supervisor counts, pending invitations, and recent orders and dispatches.
 - **FR-028**: Warehouse dashboards MUST show approved and partially dispatched orders, pending quantities, recent dispatches, and dispatch history.
 - **FR-029**: Search and filtering MUST support order identity, Broker, customer, product, status, and relevant dates, with sorting and pagination.
@@ -182,9 +184,16 @@ Authorized users see role-relevant dashboards and can search, filter, and sort o
 
 - The initial release does not provide independent customer login accounts.
 - Customer addresses, Billing and Delivery are maintained as separate fields.
-- Rejected orders, saved dispatch corrections, and Broker dispatch visibility require stakeholder decisions for the open questions listed in Edge Cases.
 - Admin-managed product prices are the source of order-line prices; Brokers do not negotiate prices through the order workflow.
-- Invitation validity period and exact unit types are operational configuration decisions, with reasonable secure defaults to be applied during planning unless stakeholders provide explicit values.
-- The Grainpure brand identity and `logo.jpg` remain the approved product logo for visible branding in the initial release.
-- Desktop is the primary operational environment, while responsive layouts support tablet and mobile access.
-- Payment, inventory, supplier, GPS, mobile-app, and advanced analytics capabilities are outside the initial release.
+- Invitation validity is fixed at 7 days.
+- Products use a controlled unit assigned by Admin; dispatch values must match that unit.
+
+## Clarifications
+
+### Session 2026-11-30
+
+- Q: How long should an unused account invitation remain valid? → A: 7 days
+- Q: How should products with different units of measurement be dispatch-tracked? → A: Controlled unit list
+- Q: Who may initiate an audit-preserving dispatch reversal? → A: Admin or Warehouse Supervisor, limited to an authorized correction scope
+- Q: May a Broker cancel a submitted order while it is Pending Approval? → A: Yes, before approval
+- Q: May an Admin edit an order after it has been approved? → A: Yes, through an audit-preserving reversal and replacement workflow
