@@ -41,24 +41,24 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 **CRITICAL**: No user-story implementation begins until this phase is complete.
 
-- [ ] T011 Create base Drizzle PostgreSQL schema types and controlled unit enums in `src/db/schema/enums.ts`.
-- [ ] T012 [P] Create User, Broker, and WarehouseSupervisor shared tables in `src/db/schema/users.ts` with active/deactivated timestamps and unique active-account constraints.
-- [ ] T013 [P] Create Customer and Product shared tables in `src/db/schema/catalog.ts` with Broker ownership, one self-customer constraint, non-negative price, controlled unit, and active/deactivated timestamps.
-- [ ] T014 [P] Create Order, OrderItem, and status-history tables in `src/db/schema/orders.ts` with append-only status history and non-negative quantities.
-- [ ] T015 [P] Create Dispatch, DispatchItem, reversal, ReplacementRecord, and AuditEvent tables in `src/db/schema/operations.ts` with append-only operational history.
-- [ ] T016 [P] Create Invitation table in `src/db/schema/invitations.ts` with role linkage, hashed token only, PENDING/USED/REVOKED/EXPIRED status, and seven-day expiry.
-- [ ] T017 Create Drizzle migration configuration and initial migration in `drizzle.config.ts` and `src/db/migrations/`.
-- [ ] T018 [P] Add database seed data for Admin, Brokers, Supervisors, customers, and products in `src/db/seed.ts`.
-- [ ] T019 Configure Auth.js credentials sessions and role presence in `src/auth/auth.ts` and `app/api/auth/[...nextauth]/route.ts`.
-- [ ] T020 Implement password hashing and active-account login checks in `src/auth/password.ts` and `src/auth/credentials.ts`.
-- [ ] T021 Implement centralized role and ownership authorization helpers in `src/auth/authorization.ts`.
-- [ ] T022 Add protected route and API guards for ADMIN, BROKER, and WAREHOUSE_SUPERVISOR roles in `src/auth/guards.ts` and `src/middleware.ts`.
-- [ ] T023 Implement shared API validation and safe error formatting in `src/lib/api-errors.ts` and `src/lib/validation.ts`.
-- [ ] T024 [P] Implement structured redacted audit logging in `src/lib/audit-log.ts` and `src/lib/logger.ts`.
-- [ ] T025 [P] Create shared loading, empty, success, warning, and failure UI states in `app/components/feedback/`.
-- [ ] T026 [P] Create the responsive branded application shell using `public/logo.jpg` in `app/components/layout/AppShell.tsx`.
-- [ ] T027 [P] Configure test database isolation and transaction cleanup in `tests/integration/setup.ts`.
-- [ ] T028 [P] Add integration helpers for authenticated role sessions and database fixtures in `tests/helpers/auth.ts` and `tests/helpers/fixtures.ts`.
+- [X] T011 Create base Drizzle PostgreSQL schema types and controlled unit enums in `src/db/schema/enums.ts`.
+- [X] T012 [P] Create User, Broker, and WarehouseSupervisor shared tables in `src/db/schema/users.ts` with active/deactivated timestamps and unique active-account constraints.
+- [X] T013 [P] Create Customer and Product shared tables in `src/db/schema/catalog.ts` with Broker ownership, one self-customer constraint, non-negative price, controlled unit, and active/deactivated timestamps.
+- [X] T014 [P] Create Order, OrderItem, and status-history tables in `src/db/schema/orders.ts` with append-only status history and non-negative quantities.
+- [X] T015 [P] Create Dispatch, DispatchItem, reversal, ReplacementRecord, and AuditEvent tables in `src/db/schema/operations.ts` with append-only operational history.
+- [X] T016 [P] Create Invitation table in `src/db/schema/invitations.ts` with role linkage, hashed token only, PENDING/USED/REVOKED/EXPIRED status, and seven-day expiry.
+- [X] T017 Create Drizzle migration configuration and initial migration in `drizzle.config.ts` and `src/db/migrations/`.
+- [X] T018 [P] Add database seed data for Admin, Brokers, Supervisors, customers, and products in `src/db/seed.ts`.
+- [X] T019 Configure Auth.js credentials sessions and role presence in `src/auth/auth.ts` and `app/api/auth/[...nextauth]/route.ts`.
+- [X] T020 Implement password hashing and active-account login checks in `src/auth/password.ts` and `src/auth/credentials.ts`.
+- [X] T021 Implement centralized role and ownership authorization helpers in `src/auth/authorization.ts`.
+- [X] T022 Add protected route and API guards for ADMIN, BROKER, and WAREHOUSE_SUPERVISOR roles in `src/auth/guards.ts` and `src/middleware.ts`.
+- [X] T023 Implement shared API validation and safe error formatting in `src/lib/api-errors.ts` and `src/lib/validation.ts`.
+- [X] T024 [P] Implement structured redacted audit logging in `src/lib/audit-log.ts` and `src/lib/logger.ts`.
+- [X] T025 [P] Create shared loading, empty, success, warning, and failure UI states in `app/components/feedback/`.
+- [X] T026 [P] Create the responsive branded application shell using `public/logo.jpg` in `app/components/layout/AppShell.tsx`.
+- [X] T027 [P] Configure test database isolation and transaction cleanup in `tests/integration/setup.ts`.
+- [X] T028 [P] Add integration helpers for authenticated role sessions and database fixtures in `tests/helpers/auth.ts` and `tests/helpers/fixtures.ts`.
 
 **Checkpoint**: Foundation ready - user-story implementation can begin in parallel.
 
