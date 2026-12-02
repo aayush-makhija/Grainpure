@@ -22,16 +22,16 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 **Purpose**: Initialize the Next.js application and shared tooling.
 
-- [ ] T001 Create the Next.js App Router project structure from `plan.md` in `app/`, `src/`, `tests/`, and `public/`.
-- [ ] T002 Initialize TypeScript, Next.js 20-compatible dependencies, React 19-compatible dependencies, and Auth.js in `package.json`.
-- [ ] T003 Install and configure shadcn/ui and Tailwind CSS in `components.json`, `app/globals.css`, and `tailwind.config.ts`.
-- [ ] T004 Configure Drizzle ORM and Neon PostgreSQL dependencies and scripts in `package.json` and `src/db/index.ts`.
-- [ ] T005 [P] Configure environment variables for database, Auth.js, and application settings in `.env.example` and `src/config/env.ts`.
-- [ ] T006 [P] Configure ESLint, Prettier, and TypeScript strict mode in `eslint.config.mjs`, `.prettierrc.json`, and `tsconfig.json`.
-- [ ] T007 [P] Configure Vitest, React Testing Library, and test coverage in `vitest.config.ts` and `tests/setup.ts`.
-- [ ] T008 [P] Configure Playwright for mobile, tablet, and desktop journeys in `playwright.config.ts`.
-- [ ] T009 Copy the Grainpure brand asset to `public/logo.jpg` and verify it is available as the visible company logo.
-- [ ] T010 [P] Add database, formatting, linting, typecheck, unit, integration, and end-to-end scripts in `package.json`.
+- [X] T001 Create the Next.js App Router project structure from `plan.md` in `app/`, `src/`, `tests/`, and `public/`.
+- [X] T002 Initialize TypeScript, Next.js 20-compatible dependencies, React 19-compatible dependencies, and Auth.js in `package.json`.
+- [X] T003 Install and configure shadcn/ui and Tailwind CSS in `components.json`, `app/globals.css`, and `tailwind.config.ts`.
+- [X] T004 Configure Drizzle ORM and Neon PostgreSQL dependencies and scripts in `package.json` and `src/db/index.ts`.
+- [X] T005 [P] Configure environment variables for database, Auth.js, and application settings in `.env.example` and `src/config/env.ts`.
+- [X] T006 [P] Configure ESLint, Prettier, and TypeScript strict mode in `eslint.config.mjs`, `.prettierrc.json`, and `tsconfig.json`.
+- [X] T007 [P] Configure Vitest, React Testing Library, and test coverage in `vitest.config.ts` and `tests/setup.ts`.
+- [X] T008 [P] Configure Playwright for mobile, tablet, and desktop journeys in `playwright.config.ts`.
+- [X] T009 Copy the Grainpure brand asset to `public/logo.jpg` and verify it is available as the visible company logo.
+- [X] T010 [P] Add database, formatting, linting, typecheck, unit, integration, and end-to-end scripts in `package.json`.
 
 ---
 
