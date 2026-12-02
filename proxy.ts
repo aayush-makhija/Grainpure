@@ -1,6 +1,47 @@
+import { eq } from "drizzle-orm";
+import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
+import { getDb } from "./src/db";
+import { users } from "./src/db/schema";
 
-export function proxy(_request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  const token = await getToken({
+    req: request,
+    secret: process.env.AUTH_SECRET,
+    secureCookie: (
+      process.env.AUTH_URL ??
+      process.env.NEXTAUTH_URL ??
+      "http://localhost:3000"
+    ).startsWith("https://"),
+  });
+
+  if (!token?.active || !token.sub) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  const [account] = await getDb()
+    .select({ active: users.active, role: users.role })
+    .from(users)
+    .where(eq(users.id, token.sub))
+    .limit(1);
+
+  if (!account?.active) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  const role = account.role;
+  if (request.nextUrl.pathname.startsWith("/admin") && role !== "ADMIN") {
+    return NextResponse.redirect(
+      new URL(`/${role === "BROKER" ? "broker" : "warehouse"}`, request.url),
+    );
+  }
+  if (request.nextUrl.pathname.startsWith("/broker") && role !== "BROKER") {
+    return NextResponse.redirect(new URL(role === "ADMIN" ? "/admin" : "/warehouse", request.url));
+  }
+  if (request.nextUrl.pathname.startsWith("/warehouse") && role !== "WAREHOUSE_SUPERVISOR") {
+    return NextResponse.redirect(new URL(role === "ADMIN" ? "/admin" : "/broker", request.url));
+  }
+
   return NextResponse.next();
 }
 

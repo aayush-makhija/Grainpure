@@ -30,23 +30,41 @@ async function seedUser(
 }
 
 async function seed() {
+  const seedPasswords = {
+    ADMIN: process.env.SEED_ADMIN_PASSWORD,
+    BROKER: process.env.SEED_BROKER_PASSWORD,
+    SUPERVISOR: process.env.SEED_SUPERVISOR_PASSWORD,
+  };
+
+  const missingPasswords = Object.entries(seedPasswords)
+    .filter(([, password]) => !password)
+    .map(([role]) => `SEED_${role}_PASSWORD`);
+
+  if (missingPasswords.length > 0) {
+    throw new Error(`Missing required seed password variables: ${missingPasswords.join(", ")}`);
+  }
+
+  const adminPassword = seedPasswords.ADMIN!;
+  const brokerPassword = seedPasswords.BROKER!;
+  const supervisorPassword = seedPasswords.SUPERVISOR!;
+
   const admin = await seedUser(
     "Grainpure Admin",
     process.env.SEED_ADMIN_EMAIL ?? "admin@grainpure.local",
     "ADMIN",
-    process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!Secure",
+    adminPassword,
   );
   const brokerUser = await seedUser(
     "Seed Broker",
     process.env.SEED_BROKER_EMAIL ?? "broker@grainpure.local",
     "BROKER",
-    process.env.SEED_BROKER_PASSWORD ?? "ChangeMe123!Secure",
+    brokerPassword,
   );
   const supervisorUser = await seedUser(
     "Seed Supervisor",
     process.env.SEED_SUPERVISOR_EMAIL ?? "supervisor@grainpure.local",
     "WAREHOUSE_SUPERVISOR",
-    process.env.SEED_SUPERVISOR_PASSWORD ?? "ChangeMe123!Secure",
+    supervisorPassword,
   );
 
   let broker = (

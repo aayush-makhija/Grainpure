@@ -1,8 +1,8 @@
 const REDACTED_KEYS = new Set([
   "password",
-  "passwordHash",
+  "passwordhash",
   "token",
-  "tokenHash",
+  "tokenhash",
   "secret",
   "authorization",
 ]);

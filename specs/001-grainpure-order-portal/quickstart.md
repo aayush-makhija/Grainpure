@@ -14,6 +14,11 @@
 npm install
 cp .env.example .env.local
 npm run db:migrate
+```
+
+Before seeding, set `SEED_ADMIN_PASSWORD`, `SEED_BROKER_PASSWORD`, and `SEED_SUPERVISOR_PASSWORD` in `.env.local`. Use strong, unique passwords of at least 12 characters. The seed command stops before inserting users if any required seed password is missing.
+
+```bash
 npm run db:seed
 npm run dev
 ```

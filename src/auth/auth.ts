@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { authenticateCredentials } from "./credentials";
+import { refreshSessionToken } from "./session-state";
 
 const credentialsSchema = z.object({ email: z.email(), password: z.string().min(12).max(128) });
 
@@ -22,17 +23,36 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
-        token.role = user.role;
-        token.active = true;
-      }
-      return token;
+      const accountId = user?.id ?? token.sub;
+      if (!accountId) return { ...token, active: false };
+
+      const { db } = await import("@/src/db");
+      const { users } = await import("@/src/db/schema");
+      const { eq } = await import("drizzle-orm");
+
+      return refreshSessionToken(
+        token,
+        user?.id
+          ? {
+              id: user.id,
+              role: user.role!,
+            }
+          : undefined,
+        async (id) => {
+          const [account] = await db
+            .select({ id: users.id, role: users.role, active: users.active })
+            .from(users)
+            .where(eq(users.id, id))
+            .limit(1);
+          return account ?? null;
+        },
+      );
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.sub ?? "";
         session.user.role = token.role as "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
-        session.user.active = token.active as boolean;
+        session.user.active = token.active === true;
       }
       return session;
     },
