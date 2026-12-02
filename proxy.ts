@@ -5,14 +5,13 @@ import { getDb } from "./src/db";
 import { users } from "./src/db/schema";
 
 export async function proxy(request: NextRequest) {
+  const configuredUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
+  const cookieProtocol = configuredUrl ? new URL(configuredUrl).protocol : request.nextUrl.protocol;
+
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
-    secureCookie: (
-      process.env.AUTH_URL ??
-      process.env.NEXTAUTH_URL ??
-      "http://localhost:3000"
-    ).startsWith("https://"),
+    secureCookie: cookieProtocol === "https:",
   });
 
   if (!token?.active || !token.sub) {
