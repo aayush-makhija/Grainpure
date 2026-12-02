@@ -1,0 +1,40 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+
+# production
+/build
+/dist
+
+# testing
+/coverage
+/playwright-report/
+/test-results/
+
+# environment
+.env*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# Drizzle
+*.sqlite
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
