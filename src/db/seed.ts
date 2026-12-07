@@ -15,7 +15,21 @@ async function seedUser(
 ) {
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
-  if (existing.length > 0) return existing[0];
+  if (existing.length > 0) {
+    const [updated] = await db
+      .update(users)
+      .set({
+        name,
+        role,
+        passwordHash: await hashPassword(password),
+        active: true,
+        deactivatedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, existing[0].id))
+      .returning();
+    return updated;
+  }
   const [created] = await db
     .insert(users)
     .values({

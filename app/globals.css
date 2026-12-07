@@ -1,18 +1,45 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --grainpure-green: #147543;
+  --grainpure-green-dark: #0f5d35;
+  --grainpure-red: #bd2027;
+  --grainpure-wheat: #d6a45d;
+  --grainpure-brown: #a86b38;
+  --grainpure-cream: #f6f1e7;
+  --grainpure-ink: #28231f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--grainpure-cream);
+  --color-foreground: var(--grainpure-ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--grainpure-cream);
 }
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
+  background:
+    radial-gradient(circle at 8% 10%, rgba(20, 117, 67, 0.07), transparent 24%),
+    radial-gradient(circle at 92% 86%, rgba(189, 32, 39, 0.035), transparent 22%),
+    var(--grainpure-cream);
+  color: var(--grainpure-ink);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(20, 117, 67, 0.18);
 }

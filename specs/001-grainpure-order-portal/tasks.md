@@ -72,22 +72,22 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 ### Tests for User Story 1
 
-- [ ] T029 [P] [US1] Write invitation validation and expiry unit tests in `tests/unit/invitations.test.ts`.
-- [ ] T030 [P] [US1] Write role and account authorization unit tests in `tests/unit/authorization.test.ts`.
-- [ ] T031 [P] [US1] Write invitation activation integration tests in `tests/integration/invitations.test.ts`.
-- [ ] T032 [P] [US1] Write account deactivation and protected-route end-to-end tests in `tests/e2e/user-onboarding.spec.ts`.
+- [X] T029 [P] [US1] Write invitation validation and expiry unit tests in `tests/unit/invitations.test.ts`.
+- [X] T030 [P] [US1] Write role and account authorization unit tests in `tests/unit/authorization.test.ts`.
+- [X] T031 [P] [US1] Write invitation activation integration tests in `tests/integration/invitations.test.ts`.
+- [X] T032 [P] [US1] Write account deactivation and protected-route end-to-end tests in `tests/e2e/user-onboarding.spec.ts`.
 
 ### Implementation for User Story 1
 
-- [ ] T033 [P] [US1] Implement hashed, unique, seven-day, single-use invitation lifecycle in `src/features/invitations/invitation-service.ts`.
-- [ ] T034 [P] [US1] Implement Broker and WarehouseSupervisor account creation/deactivation in `src/features/users/user-service.ts`.
-- [ ] T035 [US1] Implement admin invitation and resend/revoke route handlers in `app/api/admin/invitations/route.ts` and `app/api/admin/invitations/[id]/route.ts`.
-- [ ] T036 [US1] Implement direct account creation and account-management route handlers in `app/api/admin/users/route.ts` and `app/api/admin/users/[id]/route.ts`.
-- [ ] T037 [US1] Implement single-use activation and password setup route handling in `app/api/auth/invitations/[id]/activate/route.ts`.
-- [ ] T038 [US1] Build the Admin account and invitation management page in `app/admin/users/page.tsx`.
-- [ ] T039 [P] [US1] Build invitation and activation UI components in `app/(auth)/activate/page.tsx` and `app/components/invitations/`.
-- [ ] T040 [P] [US1] Build role-specific dashboard shells in `app/admin/page.tsx`, `app/broker/page.tsx`, and `app/warehouse/page.tsx`.
-- [ ] T041 [US1] Add authentication, deactivation, invitation, and authorization audit events in `src/features/invitations/audit.ts` and `src/features/users/audit.ts`.
+- [X] T033 [P] [US1] Implement hashed, unique, seven-day, single-use invitation lifecycle in `src/features/invitations/invitation-service.ts`.
+- [X] T034 [P] [US1] Implement Broker and WarehouseSupervisor account creation/deactivation in `src/features/users/user-service.ts`.
+- [X] T035 [US1] Implement admin invitation and resend/revoke route handlers in `app/api/admin/invitations/route.ts` and `app/api/admin/invitations/[id]/route.ts`.
+- [X] T036 [US1] Implement direct account creation and account-management route handlers in `app/api/admin/users/route.ts` and `app/api/admin/users/[id]/route.ts`.
+- [X] T037 [US1] Implement single-use activation and password setup route handling in `app/api/auth/invitations/[id]/activate/route.ts`.
+- [X] T038 [US1] Build the Admin account and invitation management page in `app/admin/users/page.tsx`.
+- [X] T039 [P] [US1] Build invitation and activation UI components in `app/(auth)/activate/page.tsx` and `app/components/invitations/`.
+- [X] T040 [P] [US1] Build role-specific dashboard shells in `app/admin/page.tsx`, `app/broker/page.tsx`, and `app/warehouse/page.tsx`.
+- [X] T041 [US1] Add authentication, deactivation, invitation, and authorization audit events in `src/features/invitations/audit.ts` and `src/features/users/audit.ts`.
 
 **Checkpoint**: At this point, User Story 1 is fully functional and testable independently.
 
