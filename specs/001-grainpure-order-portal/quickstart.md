@@ -17,6 +17,7 @@ npm run db:migrate
 ```
 
 Before seeding, set `SEED_ADMIN_PASSWORD`, `SEED_BROKER_PASSWORD`, and `SEED_SUPERVISOR_PASSWORD` in `.env.local`. Use strong, unique passwords of at least 12 characters. The seed command stops before inserting users if any required seed password is missing.
+Existing accounts are left unchanged by default. To explicitly reset seeded account credentials and reactivate deactivated accounts, run `SEED_RESET_ACCOUNTS=true npm run db:seed`.
 
 ```bash
 npm run db:seed

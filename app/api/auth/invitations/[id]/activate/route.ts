@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/src/db";
 import { brokers, invitations, users, warehouseSupervisors } from "@/src/db/schema";
@@ -37,43 +37,45 @@ export async function POST(request: Request) {
     if (existing)
       return apiError("CONFLICT", "An account already exists for this invitation email");
 
-    let created: typeof users.$inferSelect | undefined;
-    try {
-      [created] = await db
+    const passwordHash = await hashPassword(parsed.data.password);
+    const created = await db.transaction(async (tx) => {
+      const [user] = await tx
         .insert(users)
         .values({
           name: parsed.data.name,
           email: invitation.email,
-          passwordHash: await hashPassword(parsed.data.password),
+          passwordHash,
           role: invitation.role,
           active: true,
         })
         .returning();
 
       if (invitation.role === "BROKER") {
-        await db.insert(brokers).values({ userId: created.id, active: true });
+        await tx.insert(brokers).values({ userId: user.id, active: true });
       } else if (invitation.role === "WAREHOUSE_SUPERVISOR") {
-        await db.insert(warehouseSupervisors).values({ userId: created.id, active: true });
+        await tx.insert(warehouseSupervisors).values({ userId: user.id, active: true });
       }
 
-      await db
+      const [updatedInvitation] = await tx
         .update(invitations)
         .set({
           status: "USED",
-          usedById: created.id,
+          usedById: user.id,
           usedAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(eq(invitations.id, invitation.id));
-    } catch (error) {
-      if (created?.id) {
-        await db
-          .update(users)
-          .set({ active: false, deactivatedAt: new Date(), updatedAt: new Date() })
-          .where(eq(users.id, created.id));
-      }
-      throw error;
-    }
+        .where(
+          and(
+            eq(invitations.id, invitation.id),
+            eq(invitations.status, "PENDING"),
+            gt(invitations.expiresAt, new Date()),
+          ),
+        )
+        .returning({ id: invitations.id });
+      if (!updatedInvitation) throw new Error("Invitation is no longer available");
+
+      return user;
+    });
 
     return Response.json({ id: created.id, role: created.role }, { status: 201 });
   } catch (error) {

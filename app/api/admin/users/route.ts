@@ -2,7 +2,6 @@ import { z } from "zod";
 import { requireSessionRole } from "@/src/auth/guards";
 import { apiError } from "@/src/lib/api-errors";
 import { createRoleUser, listManagedUsers } from "@/src/features/users/user-service";
-import { recordUserAudit } from "@/src/features/users/audit";
 
 export async function GET() {
   try {
@@ -31,13 +30,9 @@ export async function POST(request: Request) {
         z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
       );
 
-    const user = await createRoleUser(parsed.data);
-    await recordUserAudit({
+    const user = await createRoleUser(parsed.data, {
       actorId: identity.id,
       actorRole: identity.role,
-      eventType: "USER_CREATED",
-      entityId: user.id,
-      details: { role: user.role },
     });
     return Response.json({ id: user.id, email: user.email, role: user.role }, { status: 201 });
   } catch (error) {

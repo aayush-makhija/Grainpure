@@ -1,5 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { Pool } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-serverless";
 
 function databaseUrl() {
   const value = process.env.DATABASE_URL?.trim();
@@ -12,7 +12,7 @@ function databaseUrl() {
 }
 
 function createDb() {
-  const sql = neon(databaseUrl());
+  const sql = new Pool({ connectionString: databaseUrl() });
   return drizzle(sql);
 }
 

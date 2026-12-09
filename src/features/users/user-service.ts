@@ -2,13 +2,17 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/src/db";
 import { brokers, users, warehouseSupervisors } from "@/src/db/schema";
 import { hashPassword } from "@/src/auth/password";
+import { recordUserAudit } from "./audit";
 
-export async function createRoleUser(input: {
-  name: string;
-  email: string;
-  password: string;
-  role: "BROKER" | "WAREHOUSE_SUPERVISOR";
-}) {
+export async function createRoleUser(
+  input: {
+    name: string;
+    email: string;
+    password: string;
+    role: "BROKER" | "WAREHOUSE_SUPERVISOR";
+  },
+  auditActor: { actorId: string; actorRole: string },
+) {
   const email = input.email.trim().toLowerCase();
   const existing = await db
     .select({ id: users.id })
@@ -34,32 +38,60 @@ export async function createRoleUser(input: {
     } else {
       await tx.insert(warehouseSupervisors).values({ userId: user.id, active: true });
     }
+
+    await recordUserAudit(
+      {
+        actorId: auditActor.actorId,
+        actorRole: auditActor.actorRole,
+        eventType: "USER_CREATED",
+        entityId: user.id,
+        details: { role: user.role },
+      },
+      tx,
+    );
+
     return user;
   });
 }
 
-export async function setUserActive(id: string, active: boolean) {
-  const [user] = await db
-    .update(users)
-    .set({
-      active,
-      deactivatedAt: active ? null : new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(users.id, id))
-    .returning();
-  if (!user) return null;
+export async function setUserActive(
+  id: string,
+  active: boolean,
+  auditActor: { actorId: string; actorRole: string },
+) {
+  return db.transaction(async (tx) => {
+    const [user] = await tx
+      .update(users)
+      .set({
+        active,
+        deactivatedAt: active ? null : new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    if (!user) return null;
 
-  await db
-    .update(brokers)
-    .set({ active, deactivatedAt: active ? null : new Date(), updatedAt: new Date() })
-    .where(eq(brokers.userId, id));
-  await db
-    .update(warehouseSupervisors)
-    .set({ active, deactivatedAt: active ? null : new Date(), updatedAt: new Date() })
-    .where(eq(warehouseSupervisors.userId, id));
+    await tx
+      .update(brokers)
+      .set({ active, deactivatedAt: active ? null : new Date(), updatedAt: new Date() })
+      .where(eq(brokers.userId, id));
+    await tx
+      .update(warehouseSupervisors)
+      .set({ active, deactivatedAt: active ? null : new Date(), updatedAt: new Date() })
+      .where(eq(warehouseSupervisors.userId, id));
 
-  return user;
+    await recordUserAudit(
+      {
+        actorId: auditActor.actorId,
+        actorRole: auditActor.actorRole,
+        eventType: active ? "USER_ACTIVATED" : "USER_DEACTIVATED",
+        entityId: id,
+      },
+      tx,
+    );
+
+    return user;
+  });
 }
 
 export async function listManagedUsers() {
