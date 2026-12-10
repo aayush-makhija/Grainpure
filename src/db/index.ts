@@ -1,5 +1,9 @@
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { neonConfig, Pool } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-serverless";
+import ws from "ws";
+import { structuredLog } from "@/src/lib/logger";
+
+neonConfig.webSocketConstructor = ws;
 
 function databaseUrl() {
   const value = process.env.DATABASE_URL?.trim();
@@ -12,7 +16,10 @@ function databaseUrl() {
 }
 
 function createDb() {
-  const sql = neon(databaseUrl());
+  const sql = new Pool({ connectionString: databaseUrl() });
+  sql.on("error", (error: Error) => {
+    structuredLog("error", "database_pool_error", { message: error.message });
+  });
   return drizzle(sql);
 }
 

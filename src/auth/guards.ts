@@ -13,5 +13,8 @@ export async function requireSessionRole(allowed: readonly Role[]) {
     if (error instanceof AuthorizationError) throw error;
     throw new AuthorizationError("PERMISSION_DENIED", "Authentication is required");
   }
+  if (!identity) {
+    throw new AuthorizationError("PERMISSION_DENIED", "Authentication is required");
+  }
   return { session, identity };
 }

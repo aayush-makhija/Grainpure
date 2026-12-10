@@ -12,10 +12,27 @@ async function seedUser(
   email: string,
   role: "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR",
   password: string,
+  resetExistingAccount: boolean,
 ) {
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
-  if (existing.length > 0) return existing[0];
+  if (existing.length > 0) {
+    if (!resetExistingAccount) return existing[0];
+
+    const [updated] = await db
+      .update(users)
+      .set({
+        name,
+        role,
+        passwordHash: await hashPassword(password),
+        active: true,
+        deactivatedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, existing[0].id))
+      .returning();
+    return updated;
+  }
   const [created] = await db
     .insert(users)
     .values({
@@ -47,24 +64,28 @@ async function seed() {
   const adminPassword = seedPasswords.ADMIN!;
   const brokerPassword = seedPasswords.BROKER!;
   const supervisorPassword = seedPasswords.SUPERVISOR!;
+  const resetExistingAccounts = process.env.SEED_RESET_ACCOUNTS === "true";
 
   const admin = await seedUser(
     "Grainpure Admin",
     process.env.SEED_ADMIN_EMAIL ?? "admin@grainpure.local",
     "ADMIN",
     adminPassword,
+    resetExistingAccounts,
   );
   const brokerUser = await seedUser(
     "Seed Broker",
     process.env.SEED_BROKER_EMAIL ?? "broker@grainpure.local",
     "BROKER",
     brokerPassword,
+    resetExistingAccounts,
   );
   const supervisorUser = await seedUser(
     "Seed Supervisor",
     process.env.SEED_SUPERVISOR_EMAIL ?? "supervisor@grainpure.local",
     "WAREHOUSE_SUPERVISOR",
     supervisorPassword,
+    resetExistingAccounts,
   );
 
   let broker = (
