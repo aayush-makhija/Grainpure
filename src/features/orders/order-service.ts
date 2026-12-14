@@ -198,54 +198,60 @@ export async function updateDraftOrder(
   items: OrderItemInput[],
   tx: DatabaseTransaction | typeof db = db,
 ) {
-  const order = await getOwnedOrder(orderId, brokerId, tx);
-  if (!order) return null;
-  if (!["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(order.status)) {
-    throw new Error("INVALID_STATE");
-  }
-  if (items.length === 0) throw new Error("VALIDATION_ERROR");
-  if (!validateUniqueOrderItems(items)) {
-    throw new Error("Duplicate product lines are not allowed");
-  }
-
-  const existingItems = await tx
-    .select({
-      id: orderItems.id,
-      productId: orderItems.productId,
-      capturedUnitPrice: orderItems.capturedUnitPrice,
-      capturedUnit: orderItems.capturedUnit,
-    })
-    .from(orderItems)
-    .where(eq(orderItems.orderId, orderId));
-  const existingByProductId = new Map(existingItems.map((item) => [item.productId, item]));
-  const newProductIds = items
-    .filter((item) => !existingByProductId.has(item.productId))
-    .map((item) => item.productId);
-  const activeProducts = newProductIds.length ? await getActiveProducts(newProductIds, tx) : [];
-  const productsById = new Map(activeProducts.map((product) => [product.id, product]));
-  const captured = items.map((item) => {
-    const existing = existingByProductId.get(item.productId);
-    const product = existing ? null : productsById.get(item.productId);
-    if (!existing && !product) throw new Error("One or more products are inactive or unavailable");
-    const quantity = normalizeOrderQuantity(item.quantity);
-    const unitPrice = Number(existing?.capturedUnitPrice ?? product!.unitPrice);
-    const unit = existing?.capturedUnit ?? product!.unit;
-    const line = calculateOrderLine({
-      quantity,
-      capturedUnitPrice: unitPrice,
-    });
-    return {
-      productId: item.productId,
-      quantity,
-      unit,
-      unitPrice: line.capturedUnitPrice,
-      itemTotal: line.itemTotal,
-    };
-  });
-
-  const total = calculateOrderTotal(captured.map((item) => item.itemTotal));
-
   const execute = async (transaction: DatabaseTransaction) => {
+    const [order] = await transaction
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.brokerId, brokerId)))
+      .limit(1)
+      .for("update");
+    if (!order) return null;
+    if (!["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(order.status)) {
+      throw new Error("INVALID_STATE");
+    }
+    if (items.length === 0) throw new Error("VALIDATION_ERROR");
+    if (!validateUniqueOrderItems(items)) {
+      throw new Error("Duplicate product lines are not allowed");
+    }
+
+    const existingItems = await transaction
+      .select({
+        id: orderItems.id,
+        productId: orderItems.productId,
+        capturedUnitPrice: orderItems.capturedUnitPrice,
+        capturedUnit: orderItems.capturedUnit,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId));
+    const existingByProductId = new Map(existingItems.map((item) => [item.productId, item]));
+    const newProductIds = items
+      .filter((item) => !existingByProductId.has(item.productId))
+      .map((item) => item.productId);
+    const activeProducts = newProductIds.length
+      ? await getActiveProducts(newProductIds, transaction)
+      : [];
+    const productsById = new Map(activeProducts.map((product) => [product.id, product]));
+    const captured = items.map((item) => {
+      const existing = existingByProductId.get(item.productId);
+      const product = existing ? null : productsById.get(item.productId);
+      if (!existing && !product) throw new Error("One or more products are inactive or unavailable");
+      const quantity = normalizeOrderQuantity(item.quantity);
+      const unitPrice = Number(existing?.capturedUnitPrice ?? product!.unitPrice);
+      const unit = existing?.capturedUnit ?? product!.unit;
+      const line = calculateOrderLine({
+        quantity,
+        capturedUnitPrice: unitPrice,
+      });
+      return {
+        productId: item.productId,
+        quantity,
+        unit,
+        unitPrice: line.capturedUnitPrice,
+        itemTotal: line.itemTotal,
+      };
+    });
+
+    const total = calculateOrderTotal(captured.map((item) => item.itemTotal));
     const [updated] = await transaction
       .update(orders)
       .set({
