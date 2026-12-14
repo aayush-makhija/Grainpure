@@ -58,7 +58,10 @@ export async function createDraftOrder(input: {
   if (!validateUniqueOrderItems(input.items)) {
     throw new Error("Duplicate product lines are not allowed");
   }
-  const activeProducts = await getActiveProducts(input.items.map((item) => item.productId));
+  const activeProducts = await getActiveProducts(
+    input.items.map((item) => item.productId),
+    input.tx,
+  );
   const productsById = new Map(activeProducts.map((product) => [product.id, product]));
   const captured: Array<{
     productId: string;
@@ -205,20 +208,36 @@ export async function updateDraftOrder(
     throw new Error("Duplicate product lines are not allowed");
   }
 
-  const activeProducts = await getActiveProducts(items.map((item) => item.productId));
+  const existingItems = await tx
+    .select({
+      id: orderItems.id,
+      productId: orderItems.productId,
+      capturedUnitPrice: orderItems.capturedUnitPrice,
+      capturedUnit: orderItems.capturedUnit,
+    })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId));
+  const existingByProductId = new Map(existingItems.map((item) => [item.productId, item]));
+  const newProductIds = items
+    .filter((item) => !existingByProductId.has(item.productId))
+    .map((item) => item.productId);
+  const activeProducts = newProductIds.length ? await getActiveProducts(newProductIds, tx) : [];
   const productsById = new Map(activeProducts.map((product) => [product.id, product]));
   const captured = items.map((item) => {
-    const product = productsById.get(item.productId);
-    if (!product) throw new Error("One or more products are inactive or unavailable");
+    const existing = existingByProductId.get(item.productId);
+    const product = existing ? null : productsById.get(item.productId);
+    if (!existing && !product) throw new Error("One or more products are inactive or unavailable");
     const quantity = normalizeOrderQuantity(item.quantity);
+    const unitPrice = Number(existing?.capturedUnitPrice ?? product!.unitPrice);
+    const unit = existing?.capturedUnit ?? product!.unit;
     const line = calculateOrderLine({
       quantity,
-      capturedUnitPrice: Number(product.unitPrice),
+      capturedUnitPrice: unitPrice,
     });
     return {
       productId: item.productId,
       quantity,
-      unit: product.unit,
+      unit,
       unitPrice: line.capturedUnitPrice,
       itemTotal: line.itemTotal,
     };
@@ -231,7 +250,6 @@ export async function updateDraftOrder(
       .update(orders)
       .set({
         ...(customerId ? { customerId } : {}),
-        status: order.status,
         totalAmount: total.toFixed(2),
         updatedAt: new Date(),
       })
@@ -244,12 +262,6 @@ export async function updateDraftOrder(
       )
       .returning();
     if (!updated) throw new Error("INVALID_STATE");
-
-    const existingItems = await transaction
-      .select({ id: orderItems.id, productId: orderItems.productId })
-      .from(orderItems)
-      .where(eq(orderItems.orderId, orderId));
-    const existingByProductId = new Map(existingItems.map((item) => [item.productId, item]));
 
     for (const item of captured) {
       const existing = existingByProductId.get(item.productId);

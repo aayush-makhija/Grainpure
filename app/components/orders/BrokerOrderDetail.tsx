@@ -239,7 +239,7 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
               <button
                 type="button"
                 onClick={() => void saveEdit()}
-                disabled={pendingAction !== null || hasInvalidEditLines}
+                disabled={pendingAction !== null || hasInvalidEditLines || !canEdit}
                 aria-busy={pendingAction === "save"}
                 className="cursor-pointer rounded-xl bg-[#176b47] px-4 py-3 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"
               >
@@ -263,7 +263,7 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
             <button
               type="button"
               onClick={() => void action("submit")}
-              disabled={pendingAction !== null}
+              disabled={pendingAction !== null || isEditing}
               aria-busy={pendingAction === "submit"}
               className="cursor-pointer rounded-xl bg-[#147543] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#105e35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#147543] disabled:cursor-wait disabled:opacity-60"
             >
@@ -274,7 +274,7 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
             <button
               type="button"
               onClick={() => void action("cancel")}
-              disabled={pendingAction !== null}
+              disabled={pendingAction !== null || isEditing}
               aria-busy={pendingAction === "cancel"}
               className="cursor-pointer rounded-xl border border-[#bd2027]/30 px-4 py-3 text-sm font-bold text-[#bd2027] transition-colors hover:bg-[#bd2027]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#bd2027] disabled:cursor-wait disabled:opacity-60"
             >

@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { db } from "@/src/db";
+import { db, type DatabaseTransaction } from "@/src/db";
 import { products } from "@/src/db/schema";
 
 export type ControlledUnit = "KG" | "QUINTAL" | "TONNE" | "BAG" | "PIECE";
@@ -12,14 +12,17 @@ export function validateProductSelection(
   return !requestedUnit || product.unit === requestedUnit;
 }
 
-export async function getActiveProducts(productIds?: string[]) {
+export async function getActiveProducts(
+  productIds?: string[],
+  executor: typeof db | DatabaseTransaction = db,
+) {
   if (productIds?.length) {
-    return db
+    return executor
       .select()
       .from(products)
       .where(and(eq(products.active, true), inArray(products.id, productIds)));
   }
-  return db.select().from(products).where(eq(products.active, true));
+  return executor.select().from(products).where(eq(products.active, true));
 }
 
 export async function getActiveProduct(productId: string) {
