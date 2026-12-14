@@ -135,6 +135,27 @@ async function seed() {
     });
   }
 
+  const chanaDalProducts = [
+    { name: "Chana Dal - Vishal", unitPrice: "120.00" },
+    { name: "Chana Dal - Katta", unitPrice: "110.00" },
+    { name: "Chana Dal - Regular", unitPrice: "100.00" },
+  ];
+  for (const product of chanaDalProducts) {
+    const [existing] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.name, product.name))
+      .limit(1);
+    if (!existing) {
+      await db.insert(products).values({
+        ...product,
+        description: "Sample Chana Dal catalogue item",
+        unit: "KG",
+        active: true,
+      });
+    }
+  }
+
   void supervisor;
   void admin;
   console.log("Database seed complete.");

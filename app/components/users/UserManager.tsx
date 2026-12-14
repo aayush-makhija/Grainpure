@@ -16,14 +16,15 @@ export function UserManager() {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [status, setStatus] = useState("");
 
-  async function loadUsers() {
-    const response = await fetch("/api/admin/users", { cache: "no-store" });
-    const result = await response.json();
-    if (response.ok) setUsers(result.users ?? []);
-  }
-
   useEffect(() => {
-    void loadUsers();
+    const controller = new AbortController();
+    void fetch("/api/admin/users", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (response.ok) setUsers(result.users ?? []);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
   }, []);
 
   async function setActive(user: ManagedUser, active: boolean) {
@@ -39,7 +40,12 @@ export function UserManager() {
       return;
     }
     setStatus(`${user.name} is now ${active ? "active" : "deactivated"}.`);
-    await loadUsers();
+    void fetch("/api/admin/users", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (response.ok) setUsers(result.users ?? []);
+      })
+      .catch(() => undefined);
   }
 
   return (

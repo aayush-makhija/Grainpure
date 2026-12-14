@@ -13,7 +13,11 @@ export default async function BrokerPage() {
       title="Broker dashboard"
       homeHref="/broker"
       userName={name}
-      navigation={[{ href: "/broker", label: "Dashboard" }]}
+      navigation={[
+        { href: "/broker", label: "Dashboard" },
+        { href: "/broker/customers", label: "Customers" },
+        { href: "/broker/orders", label: "Orders" },
+      ]}
     >
       <section className="grid gap-6">
         <div className="rounded-3xl border border-[#b7773e]/15 bg-white p-6 shadow-[0_18px_45px_-30px_rgba(92,54,28,0.35)] sm:p-8">

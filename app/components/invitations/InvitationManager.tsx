@@ -26,7 +26,14 @@ export function InvitationManager() {
   }
 
   useEffect(() => {
-    void loadInvitations();
+    const controller = new AbortController();
+    void fetch("/api/admin/invitations", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (response.ok) setInvitations(result.invitations ?? []);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
   }, []);
 
   async function createInvitation(event: FormEvent<HTMLFormElement>) {
