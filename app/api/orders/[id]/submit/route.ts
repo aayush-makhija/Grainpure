@@ -4,6 +4,7 @@ import { getBrokerIdForUser } from "@/src/features/customers/customer-service";
 import { appendOrderStatusHistory } from "@/src/features/orders/order-history";
 import { submitDraftOrder, getOwnedOrder } from "@/src/features/orders/order-service";
 import { recordOrderAudit } from "@/src/features/orders/audit";
+import { db } from "@/src/db";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -11,25 +12,36 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     const brokerId = await getBrokerIdForUser(identity.id);
     const { id } = await context.params;
     if (!brokerId) return apiError("NOT_FOUND", "Broker profile was not found");
-    const existing = await getOwnedOrder(id, brokerId);
-    if (!existing) return apiError("NOT_FOUND", "Order was not found");
-    const previousStatus = existing.status;
-    const order = await submitDraftOrder(id, brokerId);
+    const order = await db.transaction(async (tx) => {
+      const existing = await getOwnedOrder(id, brokerId, tx);
+      if (!existing) return null;
+      const previousStatus = existing.status;
+      const submitted = await submitDraftOrder(id, brokerId, tx);
+      if (!submitted) return null;
+
+      await appendOrderStatusHistory(
+        {
+          orderId: id,
+          previousStatus: previousStatus === "REJECTED" ? "REJECTED" : "DRAFT",
+          newStatus: "PENDING_APPROVAL",
+          actorId: identity.id,
+          source: "BROKER_SUBMIT",
+        },
+        tx,
+      );
+      await recordOrderAudit(
+        {
+          actorId: identity.id,
+          actorRole: identity.role,
+          eventType: "ORDER_SUBMITTED",
+          orderId: id,
+          details: { orderNumber: submitted.orderNumber },
+        },
+        tx,
+      );
+      return submitted;
+    });
     if (!order) return apiError("NOT_FOUND", "Order was not found");
-    await appendOrderStatusHistory({
-      orderId: id,
-      previousStatus: previousStatus === "REJECTED" ? "REJECTED" : "DRAFT",
-      newStatus: "PENDING_APPROVAL",
-      actorId: identity.id,
-      source: "BROKER_SUBMIT",
-    });
-    await recordOrderAudit({
-      actorId: identity.id,
-      actorRole: identity.role,
-      eventType: "ORDER_SUBMITTED",
-      orderId: id,
-      details: { orderNumber: order.orderNumber },
-    });
     return Response.json({ order });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_STATE")

@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { db } from "@/src/db";
+import { db, type DatabaseTransaction } from "@/src/db";
 import { orderItems, orders } from "@/src/db/schema";
 import { getActiveProducts } from "@/src/features/products/product-selection";
 
@@ -33,12 +33,31 @@ export function canBrokerMutateOrder(
 
 export type OrderItemInput = { productId: string; quantity: number };
 
+export function normalizeOrderQuantity(quantity: number) {
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    throw new Error("Item quantities must be positive");
+  }
+  const normalized = Number(quantity.toFixed(3));
+  if (normalized !== quantity) {
+    throw new Error("Item quantities must use at most three decimal places");
+  }
+  return normalized;
+}
+
+export function validateUniqueOrderItems(items: OrderItemInput[]) {
+  return new Set(items.map((item) => item.productId)).size === items.length;
+}
+
 export async function createDraftOrder(input: {
   brokerId: string;
   customerId: string;
   items: OrderItemInput[];
+  tx?: DatabaseTransaction;
 }) {
   if (input.items.length === 0) throw new Error("Order must contain at least one item");
+  if (!validateUniqueOrderItems(input.items)) {
+    throw new Error("Duplicate product lines are not allowed");
+  }
   const activeProducts = await getActiveProducts(input.items.map((item) => item.productId));
   const productsById = new Map(activeProducts.map((product) => [product.id, product]));
   const captured: Array<{
@@ -51,15 +70,14 @@ export async function createDraftOrder(input: {
   for (const item of input.items) {
     const product = productsById.get(item.productId);
     if (!product) throw new Error("One or more products are inactive or unavailable");
-    if (!Number.isFinite(item.quantity) || item.quantity <= 0)
-      throw new Error("Item quantities must be positive");
+    const quantity = normalizeOrderQuantity(item.quantity);
     const line = calculateOrderLine({
-      quantity: item.quantity,
+      quantity,
       capturedUnitPrice: Number(product.unitPrice),
     });
     captured.push({
       productId: item.productId,
-      quantity: item.quantity,
+      quantity,
       unit: product.unit,
       unitPrice: line.capturedUnitPrice,
       itemTotal: line.itemTotal,
@@ -78,8 +96,8 @@ export async function createDraftOrder(input: {
   }
   const total = calculateOrderTotal(captured.map((item) => item.itemTotal));
 
-  return db.transaction(async (tx) => {
-    const [order] = await tx
+  const execute = async (transaction: DatabaseTransaction) => {
+    const [order] = await transaction
       .insert(orders)
       .values({
         brokerId: input.brokerId,
@@ -88,7 +106,7 @@ export async function createDraftOrder(input: {
         totalAmount: total.toFixed(2),
       })
       .returning();
-    await tx.insert(orderItems).values(
+    await transaction.insert(orderItems).values(
       captured.map((item) => ({
         orderId: order.id,
         productId: item.productId,
@@ -101,11 +119,17 @@ export async function createDraftOrder(input: {
       })),
     );
     return order;
-  });
+  };
+
+  return input.tx ? execute(input.tx) : db.transaction(execute);
 }
 
-export async function getOwnedOrder(orderId: string, brokerId: string) {
-  const [order] = await db
+export async function getOwnedOrder(
+  orderId: string,
+  brokerId: string,
+  client: typeof db | DatabaseTransaction = db,
+) {
+  const [order] = await client
     .select()
     .from(orders)
     .where(and(eq(orders.id, orderId), eq(orders.brokerId, brokerId)))
@@ -113,16 +137,20 @@ export async function getOwnedOrder(orderId: string, brokerId: string) {
   return order ?? null;
 }
 
-export async function submitDraftOrder(orderId: string, brokerId: string) {
-  const order = await getOwnedOrder(orderId, brokerId);
+export async function submitDraftOrder(
+  orderId: string,
+  brokerId: string,
+  tx: DatabaseTransaction | typeof db = db,
+) {
+  const order = await getOwnedOrder(orderId, brokerId, tx);
   if (!order) return null;
   if (!["DRAFT", "REJECTED"].includes(order.status)) throw new Error("INVALID_STATE");
-  const [items] = await db
+  const [items] = await tx
     .select({ id: orderItems.id })
     .from(orderItems)
     .where(eq(orderItems.orderId, orderId));
   if (!items) throw new Error("VALIDATION_ERROR");
-  const [updated] = await db
+  const [updated] = await tx
     .update(orders)
     .set({
       status: "PENDING_APPROVAL",
@@ -144,11 +172,15 @@ export async function submitDraftOrder(orderId: string, brokerId: string) {
   return updated;
 }
 
-export async function cancelPendingOrder(orderId: string, brokerId: string) {
-  const order = await getOwnedOrder(orderId, brokerId);
+export async function cancelPendingOrder(
+  orderId: string,
+  brokerId: string,
+  tx: DatabaseTransaction | typeof db = db,
+) {
+  const order = await getOwnedOrder(orderId, brokerId, tx);
   if (!order) return null;
   if (order.status !== "PENDING_APPROVAL") throw new Error("INVALID_STATE");
-  const [updated] = await db
+  const [updated] = await tx
     .update(orders)
     .set({ status: "CANCELLED", cancelledAt: new Date(), updatedAt: new Date() })
     .where(eq(orders.id, orderId))
@@ -159,15 +191,98 @@ export async function cancelPendingOrder(orderId: string, brokerId: string) {
 export async function updateDraftOrder(
   orderId: string,
   brokerId: string,
-  customerId: string,
+  customerId: string | undefined,
   items: OrderItemInput[],
+  tx: DatabaseTransaction | typeof db = db,
 ) {
-  const order = await getOwnedOrder(orderId, brokerId);
+  const order = await getOwnedOrder(orderId, brokerId, tx);
   if (!order) return null;
-  if (!["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(order.status))
+  if (!["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(order.status)) {
     throw new Error("INVALID_STATE");
-  await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
-  const replacement = await createDraftOrder({ brokerId, customerId, items });
-  await db.delete(orders).where(eq(orders.id, orderId));
-  return replacement;
+  }
+  if (items.length === 0) throw new Error("VALIDATION_ERROR");
+  if (!validateUniqueOrderItems(items)) {
+    throw new Error("Duplicate product lines are not allowed");
+  }
+
+  const activeProducts = await getActiveProducts(items.map((item) => item.productId));
+  const productsById = new Map(activeProducts.map((product) => [product.id, product]));
+  const captured = items.map((item) => {
+    const product = productsById.get(item.productId);
+    if (!product) throw new Error("One or more products are inactive or unavailable");
+    const quantity = normalizeOrderQuantity(item.quantity);
+    const line = calculateOrderLine({
+      quantity,
+      capturedUnitPrice: Number(product.unitPrice),
+    });
+    return {
+      productId: item.productId,
+      quantity,
+      unit: product.unit,
+      unitPrice: line.capturedUnitPrice,
+      itemTotal: line.itemTotal,
+    };
+  });
+
+  const total = calculateOrderTotal(captured.map((item) => item.itemTotal));
+
+  const execute = async (transaction: DatabaseTransaction) => {
+    const [updated] = await transaction
+      .update(orders)
+      .set({
+        ...(customerId ? { customerId } : {}),
+        status: order.status,
+        totalAmount: total.toFixed(2),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.brokerId, brokerId),
+          inArray(orders.status, ["DRAFT", "REJECTED", "PENDING_APPROVAL"]),
+        ),
+      )
+      .returning();
+    if (!updated) throw new Error("INVALID_STATE");
+
+    const existingItems = await transaction
+      .select({ id: orderItems.id, productId: orderItems.productId })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId));
+    const existingByProductId = new Map(existingItems.map((item) => [item.productId, item]));
+
+    for (const item of captured) {
+      const existing = existingByProductId.get(item.productId);
+      const values = {
+        quantity: item.quantity.toFixed(3),
+        capturedUnitPrice: item.unitPrice.toFixed(2),
+        capturedUnit: item.unit,
+        itemTotal: item.itemTotal.toFixed(2),
+        pendingQuantity: item.quantity.toFixed(3),
+        updatedAt: new Date(),
+      };
+
+      if (existing) {
+        await transaction.update(orderItems).set(values).where(eq(orderItems.id, existing.id));
+        existingByProductId.delete(item.productId);
+      } else {
+        await transaction.insert(orderItems).values({
+          orderId,
+          productId: item.productId,
+          ...values,
+          dispatchedQuantity: "0",
+        });
+      }
+    }
+
+    const removedItemIds = [...existingByProductId.values()].map((item) => item.id);
+    if (removedItemIds.length > 0) {
+      await transaction
+        .delete(orderItems)
+        .where(and(eq(orderItems.orderId, orderId), inArray(orderItems.id, removedItemIds)));
+    }
+    return updated;
+  };
+
+  return tx === db ? db.transaction(execute) : execute(tx as DatabaseTransaction);
 }

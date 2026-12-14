@@ -4,6 +4,7 @@ import { getBrokerIdForUser } from "@/src/features/customers/customer-service";
 import { appendOrderStatusHistory } from "@/src/features/orders/order-history";
 import { cancelPendingOrder } from "@/src/features/orders/order-service";
 import { recordOrderAudit } from "@/src/features/orders/audit";
+import { db } from "@/src/db";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -11,21 +12,32 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     const brokerId = await getBrokerIdForUser(identity.id);
     const { id } = await context.params;
     if (!brokerId) return apiError("NOT_FOUND", "Broker profile was not found");
-    const order = await cancelPendingOrder(id, brokerId);
+    const order = await db.transaction(async (tx) => {
+      const cancelled = await cancelPendingOrder(id, brokerId, tx);
+      if (!cancelled) return null;
+
+      await appendOrderStatusHistory(
+        {
+          orderId: id,
+          previousStatus: "PENDING_APPROVAL",
+          newStatus: "CANCELLED",
+          actorId: identity.id,
+          source: "BROKER_CANCEL",
+        },
+        tx,
+      );
+      await recordOrderAudit(
+        {
+          actorId: identity.id,
+          actorRole: identity.role,
+          eventType: "ORDER_CANCELLED",
+          orderId: id,
+        },
+        tx,
+      );
+      return cancelled;
+    });
     if (!order) return apiError("NOT_FOUND", "Order was not found");
-    await appendOrderStatusHistory({
-      orderId: id,
-      previousStatus: "PENDING_APPROVAL",
-      newStatus: "CANCELLED",
-      actorId: identity.id,
-      source: "BROKER_CANCEL",
-    });
-    await recordOrderAudit({
-      actorId: identity.id,
-      actorRole: identity.role,
-      eventType: "ORDER_CANCELLED",
-      orderId: id,
-    });
     return Response.json({ order });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_STATE")

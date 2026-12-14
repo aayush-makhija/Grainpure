@@ -37,3 +37,5 @@ export const db = new Proxy({} as ReturnType<typeof createDb>, {
     return typeof value === "function" ? value.bind(database) : value;
   },
 });
+
+export type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

@@ -5,6 +5,7 @@ import { getActiveBrokerIdForCustomer } from "@/src/features/customers/customer-
 import { createDraftOrder } from "@/src/features/orders/order-service";
 import { listBrokerOrdersForUser } from "@/src/features/orders/order-queries";
 import { recordOrderAudit } from "@/src/features/orders/audit";
+import { db } from "@/src/db";
 
 export async function GET(request: Request) {
   try {
@@ -40,17 +41,24 @@ export async function POST(request: Request) {
       );
     const brokerId = await getActiveBrokerIdForCustomer(parsed.data.customerId, identity.id);
     if (!brokerId) return apiError("NOT_FOUND", "Customer was not found");
-    const order = await createDraftOrder({
-      brokerId,
-      customerId: parsed.data.customerId,
-      items: parsed.data.items,
-    });
-    await recordOrderAudit({
-      actorId: identity.id,
-      actorRole: identity.role,
-      eventType: "ORDER_CREATED",
-      orderId: order.id,
-      details: { itemCount: parsed.data.items.length },
+    const order = await db.transaction(async (tx) => {
+      const created = await createDraftOrder({
+        brokerId,
+        customerId: parsed.data.customerId,
+        items: parsed.data.items,
+        tx,
+      });
+      await recordOrderAudit(
+        {
+          actorId: identity.id,
+          actorRole: identity.role,
+          eventType: "ORDER_CREATED",
+          orderId: created.id,
+          details: { itemCount: parsed.data.items.length },
+        },
+        tx,
+      );
+      return created;
     });
     return Response.json({ order }, { status: 201 });
   } catch (error) {
@@ -59,6 +67,7 @@ export async function POST(request: Request) {
       [
         "One or more products are inactive or unavailable",
         "Item quantities must be positive",
+        "Item quantities must use at most three decimal places",
       ].includes(message)
     )
       return apiError("VALIDATION_ERROR", message);
