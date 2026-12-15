@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, type DatabaseTransaction } from "@/src/db";
 import { orderItems, orders } from "@/src/db/schema";
 import { getActiveProducts } from "@/src/features/products/product-selection";
+import { assertOrderTransition } from "@/src/features/orders/order-transitions";
 
 export function calculateOrderLine(input: { quantity: number; capturedUnitPrice: number }) {
   const itemTotal =
@@ -29,6 +30,10 @@ export function canBrokerMutateOrder(
   return (
     ownerBrokerId === actingBrokerId && ["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(status)
   );
+}
+
+export function assertBrokerOrderEditable(status: string) {
+  if (status === "APPROVED" || status === "COMPLETED") throw new Error("INVALID_STATE");
 }
 
 export type OrderItemInput = { productId: string; quantity: number };
@@ -147,7 +152,7 @@ export async function submitDraftOrder(
 ) {
   const order = await getOwnedOrder(orderId, brokerId, tx);
   if (!order) return null;
-  if (!["DRAFT", "REJECTED"].includes(order.status)) throw new Error("INVALID_STATE");
+  assertOrderTransition(order.status, "PENDING_APPROVAL");
   const [items] = await tx
     .select({ id: orderItems.id })
     .from(orderItems)
@@ -206,9 +211,7 @@ export async function updateDraftOrder(
       .limit(1)
       .for("update");
     if (!order) return null;
-    if (!["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(order.status)) {
-      throw new Error("INVALID_STATE");
-    }
+    assertBrokerOrderEditable(order.status);
     if (items.length === 0) throw new Error("VALIDATION_ERROR");
     if (!validateUniqueOrderItems(items)) {
       throw new Error("Duplicate product lines are not allowed");

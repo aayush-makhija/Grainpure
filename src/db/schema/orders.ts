@@ -15,6 +15,8 @@ import { orderStatusEnum } from "./enums";
 import { customers, products } from "./catalog";
 import { brokers, users } from "./users";
 
+export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+
 export const orderNumberSequence = pgSequence("order_number_seq", { startWith: 1 });
 
 export const orders = pgTable(

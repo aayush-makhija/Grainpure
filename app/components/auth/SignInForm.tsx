@@ -31,6 +31,8 @@ export function SignInForm() {
       return;
     }
 
+    // Auth.js' callback URL is the sign-in page by default, so resolve the
+    // role destination from the newly issued session before navigating.
     const response = await fetch("/api/auth/session", { cache: "no-store" });
     const session = await response.json();
     const role = session?.user?.role;

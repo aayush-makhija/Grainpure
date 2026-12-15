@@ -1,4 +1,5 @@
 import { AppShell } from "@/app/components/layout/AppShell";
+import Link from "next/link";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
 
@@ -16,6 +17,7 @@ export default async function AdminPage() {
       userName={name}
       navigation={[
         { href: "/admin", label: "Overview" },
+        { href: "/admin/orders", label: "Order review" },
         { href: "/admin/users", label: "Accounts & invitations" },
       ]}
     >
@@ -53,7 +55,9 @@ export default async function AdminPage() {
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-[#81796d]">
                 {item.label}
               </p>
-              <p className="mt-2 text-xl font-bold text-[#28231f]">—</p>
+              {item.label === "Orders" ? (
+                <Link href="/admin/orders" className="mt-2 inline-block text-xl font-bold text-[#28231f] underline decoration-[#a86b38]/40 underline-offset-4">Review queue</Link>
+              ) : <p className="mt-2 text-xl font-bold text-[#28231f]">—</p>}
               <p className="mt-1 text-sm text-[#81796d]">{item.detail}</p>
             </article>
           ))}
