@@ -4,6 +4,7 @@ import {
   integer,
   numeric,
   pgTable,
+  pgSequence,
   text,
   timestamp,
   uuid,
@@ -13,6 +14,8 @@ import { sql } from "drizzle-orm";
 import { orderStatusEnum } from "./enums";
 import { customers, products } from "./catalog";
 import { brokers, users } from "./users";
+
+export const orderNumberSequence = pgSequence("order_number_seq", { startWith: 1 });
 
 export const orders = pgTable(
   "orders",

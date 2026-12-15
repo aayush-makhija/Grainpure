@@ -1,8 +1,5 @@
-import { eq } from "drizzle-orm";
 import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb } from "./src/db";
-import { users } from "./src/db/schema";
 
 export async function proxy(request: NextRequest) {
   const configuredUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
@@ -14,21 +11,15 @@ export async function proxy(request: NextRequest) {
     secureCookie: cookieProtocol === "https:",
   });
 
-  if (!token?.active || !token.sub) {
+  if (
+    !token?.active ||
+    !token.sub ||
+    !["ADMIN", "BROKER", "WAREHOUSE_SUPERVISOR"].includes(String(token.role))
+  ) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  const [account] = await getDb()
-    .select({ active: users.active, role: users.role })
-    .from(users)
-    .where(eq(users.id, token.sub))
-    .limit(1);
-
-  if (!account?.active) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
-  const role = account.role;
+  const role = String(token.role);
   if (request.nextUrl.pathname.startsWith("/admin") && role !== "ADMIN") {
     return NextResponse.redirect(
       new URL(`/${role === "BROKER" ? "broker" : "warehouse"}`, request.url),

@@ -101,24 +101,24 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 ### Tests for User Story 2
 
-- [ ] T042 [P] [US2] Write customer ownership and self-customer unit tests in `tests/unit/customer-management.test.ts`.
-- [ ] T043 [P] [US2] Write order item capture, quantity, and total unit tests in `tests/unit/order-calculation.test.ts`.
-- [ ] T044 [P] [US2] Write Broker order ownership integration tests in `tests/integration/broker-orders.test.ts`.
-- [ ] T045 [P] [US2] Write the Broker order journey end-to-end test in `tests/e2e/broker-order.spec.ts`.
+- [X] T042 [P] [US2] Write customer ownership and self-customer unit tests in `tests/unit/customer-management.test.ts`.
+- [X] T043 [P] [US2] Write order item capture, quantity, and total unit tests in `tests/unit/order-calculation.test.ts`.
+- [X] T044 [P] [US2] Write Broker order ownership integration tests in `tests/integration/broker-orders.test.ts`.
+- [X] T045 [P] [US2] Write the Broker order journey end-to-end test in `tests/e2e/broker-order.spec.ts`.
 
 ### Implementation for User Story 2
 
-- [ ] T046 [P] [US2] Implement Broker-scoped customer CRUD and separate self-customer validation in `src/features/customers/customer-service.ts`.
-- [ ] T047 [P] [US2] Implement active-product selection and controlled-unit validation in `src/features/products/product-selection.ts`.
-- [ ] T048 [US2] Implement customer route handlers with ownership checks in `app/api/customers/route.ts` and `app/api/customers/[id]/route.ts`.
-- [ ] T049 [US2] Implement draft order creation and immutable order-item capture in `src/features/orders/order-service.ts`.
-- [ ] T050 [US2] Implement order edit history and status-history append operations in `src/features/orders/order-history.ts`.
-- [ ] T051 [US2] Implement submit, cancel, and pre-approval edit route handlers in `app/api/orders/route.ts` and `app/api/orders/[id]/route.ts`.
-- [ ] T052 [US2] Implement Broker order search and detail data queries in `src/features/orders/order-queries.ts`.
-- [ ] T053 [P] [US2] Build the Broker customer management page in `app/broker/customers/page.tsx`.
-- [ ] T054 [P] [US2] Build the multi-product order form with unit and captured-price feedback in `app/broker/orders/new/page.tsx`.
-- [ ] T055 [P] [US2] Build the Broker order list, detail, edit, submit, and cancellation UI in `app/broker/orders/page.tsx` and `app/broker/orders/[id]/page.tsx`.
-- [ ] T056 [US2] Add Broker order creation, edit, submission, and cancellation audit events in `src/features/orders/audit.ts`.
+- [X] T046 [P] [US2] Implement Broker-scoped customer CRUD and separate self-customer validation in `src/features/customers/customer-service.ts`.
+- [X] T047 [P] [US2] Implement active-product selection and controlled-unit validation in `src/features/products/product-selection.ts`.
+- [X] T048 [US2] Implement customer route handlers with ownership checks in `app/api/customers/route.ts` and `app/api/customers/[id]/route.ts`.
+- [X] T049 [US2] Implement draft order creation and immutable order-item capture in `src/features/orders/order-service.ts`.
+- [X] T050 [US2] Implement order edit history and status-history append operations in `src/features/orders/order-history.ts`.
+- [X] T051 [US2] Implement submit, cancel, and pre-approval edit route handlers in `app/api/orders/route.ts` and `app/api/orders/[id]/route.ts`.
+- [X] T052 [US2] Implement Broker order search and detail data queries in `src/features/orders/order-queries.ts`.
+- [X] T053 [P] [US2] Build the Broker customer management page in `app/broker/customers/page.tsx`.
+- [X] T054 [P] [US2] Build the multi-product order form with unit and captured-price feedback in `app/broker/orders/new/page.tsx`.
+- [X] T055 [P] [US2] Build the Broker order list, detail, edit, submit, and cancellation UI in `app/broker/orders/page.tsx` and `app/broker/orders/[id]/page.tsx`.
+- [X] T056 [US2] Add Broker order creation, edit, submission, and cancellation audit events in `src/features/orders/audit.ts`.
 
 **Checkpoint**: At this point, User Story 2 is fully functional and testable independently.
 
