@@ -15,6 +15,13 @@
       "when": 1796984133415,
       "tag": "0001_sequential_order_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797404166136,
+      "tag": "0002_dapper_green_goblin",
+      "breakpoints": true
     }
   ]
 }

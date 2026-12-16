@@ -6,8 +6,8 @@ export const passwordSchema = z
   .min(12, "Password must be at least 12 characters")
   .max(128);
 export const controlledUnitSchema = z.enum(["KG", "QUINTAL", "TONNE", "BAG", "PIECE"]);
-export const positiveQuantitySchema = z.coerce.number().finite().positive();
-export const nonNegativeQuantitySchema = z.coerce.number().finite().nonnegative();
+export const positiveQuantitySchema = z.coerce.number().int().positive();
+export const nonNegativeQuantitySchema = z.coerce.number().int().nonnegative();
 
 export function safeParse<T>(schema: z.ZodType<T>, value: unknown) {
   const result = schema.safeParse(value);

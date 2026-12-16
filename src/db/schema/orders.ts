@@ -61,14 +61,14 @@ export const orderItems = pgTable(
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "restrict" }),
-    quantity: numeric("quantity", { precision: 14, scale: 3 }).notNull(),
+    quantity: numeric("quantity", { precision: 14, scale: 0 }).notNull(),
     capturedUnitPrice: numeric("captured_unit_price", { precision: 14, scale: 2 }).notNull(),
     capturedUnit: varchar("captured_unit", { length: 20 }).notNull(),
     itemTotal: numeric("item_total", { precision: 16, scale: 2 }).notNull(),
-    dispatchedQuantity: numeric("dispatched_quantity", { precision: 14, scale: 3 })
+    dispatchedQuantity: numeric("dispatched_quantity", { precision: 14, scale: 0 })
       .notNull()
       .default("0"),
-    pendingQuantity: numeric("pending_quantity", { precision: 14, scale: 3 }).notNull(),
+    pendingQuantity: numeric("pending_quantity", { precision: 14, scale: 0 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

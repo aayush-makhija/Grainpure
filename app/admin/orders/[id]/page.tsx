@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { AppShell } from "@/app/components/layout/AppShell";
 import { OrderReviewActions } from "@/app/components/admin/OrderReviewActions";
+import { OrderReplacementForm } from "@/app/components/admin/OrderReplacementForm";
 import { auth } from "@/src/auth/auth";
 import { db } from "@/src/db";
 import { brokers, customers, orderItems, orderStatusHistory, orders, products, replacementRecords, users } from "@/src/db/schema";
@@ -22,7 +23,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
     db.select({ id: orderItems.id, productName: products.name, quantity: orderItems.quantity,
       capturedUnitPrice: orderItems.capturedUnitPrice, capturedUnit: orderItems.capturedUnit,
       itemTotal: orderItems.itemTotal, dispatchedQuantity: orderItems.dispatchedQuantity,
-      pendingQuantity: orderItems.pendingQuantity, orderId: orderItems.orderId }).from(orderItems).innerJoin(products, eq(orderItems.productId, products.id)).where(eq(orderItems.orderId, id)).limit(250),
+      pendingQuantity: orderItems.pendingQuantity, orderId: orderItems.orderId }).from(orderItems).innerJoin(products, eq(orderItems.productId, products.id)).where(eq(orderItems.orderId, id)),
     db.select({ previousStatus: orderStatusHistory.previousStatus, newStatus: orderStatusHistory.newStatus,
       remarks: orderStatusHistory.remarks, createdAt: orderStatusHistory.createdAt, actorName: users.name })
       .from(orderStatusHistory).leftJoin(users, eq(orderStatusHistory.actorId, users.id))
@@ -40,6 +41,13 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
       {(order.status === "APPROVED" || order.status === "REJECTED") && <section role="status" className={`rounded-2xl border p-5 ${order.status === "APPROVED" ? "border-[#b9d7c6] bg-[#eef8f1]" : "border-[#f0d7d7] bg-[#fff7f7]"}`}><h2 className="text-lg font-bold">{order.status === "APPROVED" ? "Order approved" : "Order rejected"}</h2><p className="mt-1 text-sm">{order.status === "APPROVED" ? `Approved by ${session.user.name ?? "Admin"} on ${order.approvedAt?.toLocaleString() ?? "—"}. This order is now released for warehouse dispatch.` : `Rejected on ${order.rejectedAt?.toLocaleString() ?? "—"}. The Broker can correct and resubmit this order.`}</p>{order.status === "REJECTED" && order.rejectionReason && <p className="mt-2 text-sm"><strong>Reason:</strong> {order.rejectionReason}</p>}</section>}
       <section className="overflow-hidden rounded-2xl border border-[#dce5df] bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead className="bg-[#f2f6f3] text-xs uppercase tracking-wide text-[#65736b]"><tr><th className="p-4">Product</th><th className="p-4">Quantity</th><th className="p-4">Unit price</th><th className="p-4">Line total</th><th className="p-4">Dispatch balance</th></tr></thead><tbody>{items.map((item) => <tr key={item.id} className="border-t border-[#e7ede9]"><td className="p-4 font-semibold">{item.productName}</td><td className="p-4">{item.quantity} {item.capturedUnit}</td><td className="p-4">₹{item.capturedUnitPrice}</td><td className="p-4">₹{item.itemTotal}</td><td className="p-4">{item.dispatchedQuantity} dispatched · {item.pendingQuantity} pending</td></tr>)}</tbody><tfoot className="border-t border-[#dce5df] font-bold"><tr><td colSpan={3} className="p-4 text-right">Order total</td><td className="p-4">₹{order.totalAmount}</td><td /></tr></tfoot></table></div></section>
       {order.status === "PENDING_APPROVAL" && <OrderReviewActions orderId={id} />}
+      {order.status === "APPROVED" && <OrderReplacementForm orderId={id} initialItems={items.map((item) => ({
+        orderItemId: item.id,
+        productName: item.productName,
+        unit: item.capturedUnit,
+        quantity: item.quantity,
+        dispatched: item.dispatchedQuantity,
+      }))} />}
       {order.rejectionReason && <section className="rounded-2xl border border-[#f0d7d7] bg-white p-5"><h3 className="font-bold">Rejection reason</h3><p className="mt-2 text-sm">{order.rejectionReason}</p></section>}
       <section className="rounded-2xl border border-[#dce5df] bg-white p-5"><h3 className="text-lg font-bold">Decision history</h3><ol className="mt-4 grid gap-3">{history.map((event, index) => <li key={`${event.createdAt.toISOString()}-${index}`} className="border-l-2 border-[#176b47]/30 pl-4"><p className="font-semibold">{event.previousStatus.replaceAll("_", " ")} → {event.newStatus.replaceAll("_", " ")}</p><p className="mt-1 text-sm text-[#65736b]">{event.actorName ?? "System"} · {event.createdAt.toLocaleString()}</p>{event.remarks && <p className="mt-1 text-sm">{event.remarks}</p>}</li>)}</ol></section>
       {replacements.map((record) => <section key={record.id} className="rounded-2xl border border-[#dce5df] bg-white p-5"><h3 className="font-bold">Approved-order correction</h3><p className="mt-1 text-sm text-[#65736b]">{record.createdAt.toLocaleString()} · {record.reason}</p><div className="mt-4 grid gap-4 md:grid-cols-2"><div><h4 className="text-sm font-semibold">Previous snapshot</h4><pre className="mt-2 overflow-auto rounded-lg bg-[#f2f6f3] p-3 text-xs">{JSON.stringify(JSON.parse(record.previousSnapshot), null, 2)}</pre></div><div><h4 className="text-sm font-semibold">Replacement snapshot</h4><pre className="mt-2 overflow-auto rounded-lg bg-[#f2f6f3] p-3 text-xs">{JSON.stringify(JSON.parse(record.replacementSnapshot), null, 2)}</pre></div></div></section>)}

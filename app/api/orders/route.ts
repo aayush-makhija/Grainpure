@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       .object({
         customerId: z.uuid(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().finite().positive() }))
+          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
           .min(1),
       })
       .safeParse(await request.json());
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       [
         "One or more products are inactive or unavailable",
         "Item quantities must be positive",
-        "Item quantities must use at most three decimal places",
+        "Item quantities must be positive whole numbers",
       ].includes(message)
     )
       return apiError("VALIDATION_ERROR", message);

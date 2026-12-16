@@ -30,7 +30,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .object({
         customerId: z.uuid().optional(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().positive() }))
+          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
           .min(1)
           .refine(
             (items) => new Set(items.map((item) => item.productId)).size === items.length,
@@ -104,7 +104,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return apiError("VALIDATION_ERROR", error.message);
     if (error instanceof Error && error.message.includes("Duplicate product lines"))
       return apiError("VALIDATION_ERROR", error.message);
-    if (error instanceof Error && error.message.includes("at most three decimal places"))
+    if (error instanceof Error && error.message.includes("whole numbers"))
       return apiError("VALIDATION_ERROR", error.message);
     return apiError("VALIDATION_ERROR", "Order could not be updated");
   }

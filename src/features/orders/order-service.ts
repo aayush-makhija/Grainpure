@@ -39,14 +39,10 @@ export function assertBrokerOrderEditable(status: string) {
 export type OrderItemInput = { productId: string; quantity: number };
 
 export function normalizeOrderQuantity(quantity: number) {
-  if (!Number.isFinite(quantity) || quantity <= 0) {
-    throw new Error("Item quantities must be positive");
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error("Item quantities must be positive whole numbers");
   }
-  const normalized = Number(quantity.toFixed(3));
-  if (normalized !== quantity) {
-    throw new Error("Item quantities must use at most three decimal places");
-  }
-  return normalized;
+  return quantity;
 }
 
 export function validateUniqueOrderItems(items: OrderItemInput[]) {
@@ -118,12 +114,12 @@ export async function createDraftOrder(input: {
       captured.map((item) => ({
         orderId: order.id,
         productId: item.productId,
-        quantity: item.quantity.toFixed(3),
+        quantity: item.quantity.toFixed(0),
         capturedUnitPrice: item.unitPrice.toFixed(2),
         capturedUnit: item.unit,
         itemTotal: item.itemTotal.toFixed(2),
         dispatchedQuantity: "0",
-        pendingQuantity: item.quantity.toFixed(3),
+        pendingQuantity: item.quantity.toFixed(0),
       })),
     );
     return order;
@@ -237,7 +233,8 @@ export async function updateDraftOrder(
     const captured = items.map((item) => {
       const existing = existingByProductId.get(item.productId);
       const product = existing ? null : productsById.get(item.productId);
-      if (!existing && !product) throw new Error("One or more products are inactive or unavailable");
+      if (!existing && !product)
+        throw new Error("One or more products are inactive or unavailable");
       const quantity = normalizeOrderQuantity(item.quantity);
       const unitPrice = Number(existing?.capturedUnitPrice ?? product!.unitPrice);
       const unit = existing?.capturedUnit ?? product!.unit;
@@ -275,11 +272,11 @@ export async function updateDraftOrder(
     for (const item of captured) {
       const existing = existingByProductId.get(item.productId);
       const values = {
-        quantity: item.quantity.toFixed(3),
+        quantity: item.quantity.toFixed(0),
         capturedUnitPrice: item.unitPrice.toFixed(2),
         capturedUnit: item.unit,
         itemTotal: item.itemTotal.toFixed(2),
-        pendingQuantity: item.quantity.toFixed(3),
+        pendingQuantity: item.quantity.toFixed(0),
         updatedAt: new Date(),
       };
 

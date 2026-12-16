@@ -126,6 +126,7 @@ Authorized users see role-relevant dashboards and can search, filter, and sort o
 - **FR-008**: The system MUST prevent Brokers from viewing or managing customers or orders belonging to another Broker.
 - **FR-009**: Admin MUST be able to manage all customer records and add, edit, activate, deactivate, and price products.
 - **FR-010**: Brokers MUST be able to add only active products to a new order. Product quantities MUST use the controlled unit assigned to the product and dispatch quantities MUST use that same unit.
+- **FR-010a**: Order, replacement, dispatch, and reversal quantities MUST be positive whole numbers; fractional quantities MUST be rejected.
 - **FR-011**: The system MUST store a unit price and item total at order creation and retain those values when product prices change later.
 - **FR-012**: An order MUST contain one order record and a separate order-item record for every product included.
 - **FR-013**: On submission, the system MUST generate a unique order number and place the order in Pending Approval.

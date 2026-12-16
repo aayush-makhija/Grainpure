@@ -37,7 +37,7 @@ export const dispatchItems = pgTable(
     orderItemId: uuid("order_item_id")
       .notNull()
       .references(() => orderItems.id, { onDelete: "restrict" }),
-    quantity: numeric("quantity", { precision: 14, scale: 3 }).notNull(),
+    quantity: numeric("quantity", { precision: 14, scale: 0 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("dispatch_items_dispatch_idx").on(table.dispatchId)],

@@ -55,7 +55,7 @@ Status transitions:
 - `id`, `orderId`, `productId`, `quantity`, `capturedUnitPrice`, `itemTotal`
 - `dispatchedQuantity`, `pendingQuantity`, timestamps
 
-Validation: quantity and dispatched progress are non-negative; unit matches the product snapshot unit; pending is derived atomically from ordered minus net dispatched quantity.
+Validation: order, dispatched, and pending quantities are whole numbers; order and dispatch quantities are positive, dispatched progress is non-negative; unit matches the product snapshot unit; pending is derived atomically from ordered minus net dispatched quantity.
 
 ## Dispatch
 
