@@ -22,6 +22,10 @@ export function assertOrderTransition(from: OrderStatus, to: OrderStatus) {
   transitionOrder(from, to);
 }
 
+export function assertReviewRevision(currentRevision: number, expectedRevision: number) {
+  if (currentRevision !== expectedRevision) throw new Error("STALE_REVIEW");
+}
+
 export function recordStatusTransition<T>(
   from: OrderStatus,
   to: OrderStatus,

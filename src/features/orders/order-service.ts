@@ -158,6 +158,7 @@ export async function submitDraftOrder(
     .update(orders)
     .set({
       status: "PENDING_APPROVAL",
+      reviewRevision: sql`${orders.reviewRevision} + 1`,
       orderNumber: sql`nextval('order_number_seq')::text`,
       submittedAt: new Date(),
       rejectionReason: null,
@@ -181,15 +182,31 @@ export async function cancelPendingOrder(
   brokerId: string,
   tx: DatabaseTransaction | typeof db = db,
 ) {
-  const order = await getOwnedOrder(orderId, brokerId, tx);
-  if (!order) return null;
-  if (order.status !== "PENDING_APPROVAL") throw new Error("INVALID_STATE");
-  const [updated] = await tx
-    .update(orders)
-    .set({ status: "CANCELLED", cancelledAt: new Date(), updatedAt: new Date() })
-    .where(eq(orders.id, orderId))
-    .returning();
-  return updated;
+  const execute = async (transaction: DatabaseTransaction) => {
+    const [order] = await transaction
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.brokerId, brokerId)))
+      .limit(1)
+      .for("update");
+    if (!order) return null;
+    assertOrderTransition(order.status, "CANCELLED");
+    const [updated] = await transaction
+      .update(orders)
+      .set({ status: "CANCELLED", cancelledAt: new Date(), updatedAt: new Date() })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.brokerId, brokerId),
+          eq(orders.status, "PENDING_APPROVAL"),
+        ),
+      )
+      .returning();
+    if (!updated) throw new Error("INVALID_STATE");
+    return updated;
+  };
+
+  return tx === db ? db.transaction(execute) : execute(tx as DatabaseTransaction);
 }
 
 export async function updateDraftOrder(
@@ -256,6 +273,7 @@ export async function updateDraftOrder(
       .update(orders)
       .set({
         ...(customerId ? { customerId } : {}),
+        reviewRevision: sql`${orders.reviewRevision} + 1`,
         totalAmount: total.toFixed(2),
         updatedAt: new Date(),
       })

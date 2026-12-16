@@ -1,4 +1,14 @@
-import { index, numeric, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { dispatchKindEnum } from "./enums";
 import { orders, orderItems } from "./orders";
 import { users, warehouseSupervisors } from "./users";
@@ -37,10 +47,13 @@ export const dispatchItems = pgTable(
     orderItemId: uuid("order_item_id")
       .notNull()
       .references(() => orderItems.id, { onDelete: "restrict" }),
-    quantity: numeric("quantity", { precision: 14, scale: 0 }).notNull(),
+    quantity: numeric("quantity", { precision: 14, scale: 3 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("dispatch_items_dispatch_idx").on(table.dispatchId)],
+  (table) => [
+    index("dispatch_items_dispatch_idx").on(table.dispatchId),
+    check("dispatch_items_quantity_whole", sql`${table.quantity} = trunc(${table.quantity})`),
+  ],
 );
 
 export const reversalReferences = pgTable("reversal_references", {

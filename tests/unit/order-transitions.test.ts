@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { canTransitionOrder, recordStatusTransition, transitionOrder } from "@/src/features/orders/order-transitions";
+import {
+  assertReviewRevision,
+  canTransitionOrder,
+  recordStatusTransition,
+  transitionOrder,
+} from "@/src/features/orders/order-transitions";
 
 describe("order status transitions", () => {
   it("allows submit, approve, reject, rejected resubmission, and pending cancellation", () => {
@@ -18,7 +23,10 @@ describe("order status transitions", () => {
   });
 
   it("appends a status record only after a valid transition", () => {
-    const append = vi.fn((previousStatus: string, newStatus: string) => ({ previousStatus, newStatus }));
+    const append = vi.fn((previousStatus: string, newStatus: string) => ({
+      previousStatus,
+      newStatus,
+    }));
     expect(recordStatusTransition("PENDING_APPROVAL", "APPROVED", append)).toEqual({
       previousStatus: "PENDING_APPROVAL",
       newStatus: "APPROVED",
@@ -26,5 +34,10 @@ describe("order status transitions", () => {
     expect(append).toHaveBeenCalledTimes(1);
     expect(() => recordStatusTransition("DRAFT", "APPROVED", append)).toThrow("INVALID_STATE");
     expect(append).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects decisions made from an outdated order review revision", () => {
+    expect(() => assertReviewRevision(4, 4)).not.toThrow();
+    expect(() => assertReviewRevision(5, 4)).toThrow("STALE_REVIEW");
   });
 });

@@ -31,6 +31,7 @@ export const orders = pgTable(
       .notNull()
       .references(() => customers.id, { onDelete: "restrict" }),
     status: orderStatusEnum("status").notNull().default("DRAFT"),
+    reviewRevision: integer("review_revision").notNull().default(0),
     totalAmount: numeric("total_amount", { precision: 16, scale: 2 }).notNull().default("0"),
     rejectionReason: text("rejection_reason"),
     approvalActorId: uuid("approval_actor_id").references(() => users.id, { onDelete: "restrict" }),
@@ -61,20 +62,29 @@ export const orderItems = pgTable(
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "restrict" }),
-    quantity: numeric("quantity", { precision: 14, scale: 0 }).notNull(),
+    quantity: numeric("quantity", { precision: 14, scale: 3 }).notNull(),
     capturedUnitPrice: numeric("captured_unit_price", { precision: 14, scale: 2 }).notNull(),
     capturedUnit: varchar("captured_unit", { length: 20 }).notNull(),
     itemTotal: numeric("item_total", { precision: 16, scale: 2 }).notNull(),
-    dispatchedQuantity: numeric("dispatched_quantity", { precision: 14, scale: 0 })
+    dispatchedQuantity: numeric("dispatched_quantity", { precision: 14, scale: 3 })
       .notNull()
       .default("0"),
-    pendingQuantity: numeric("pending_quantity", { precision: 14, scale: 0 }).notNull(),
+    pendingQuantity: numeric("pending_quantity", { precision: 14, scale: 3 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     check("order_items_quantity_nonnegative", sql`${table.quantity} >= 0`),
     check("order_items_dispatched_nonnegative", sql`${table.dispatchedQuantity} >= 0`),
+    check("order_items_quantity_whole", sql`${table.quantity} = trunc(${table.quantity})`),
+    check(
+      "order_items_dispatched_whole",
+      sql`${table.dispatchedQuantity} = trunc(${table.dispatchedQuantity})`,
+    ),
+    check(
+      "order_items_pending_whole",
+      sql`${table.pendingQuantity} = trunc(${table.pendingQuantity})`,
+    ),
   ],
 );
 
