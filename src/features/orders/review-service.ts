@@ -43,7 +43,13 @@ async function decide(
           }),
       updatedAt: now,
     })
-    .where(and(eq(orders.id, order.id), eq(orders.status, "PENDING_APPROVAL")))
+    .where(
+      and(
+        eq(orders.id, order.id),
+        eq(orders.status, "PENDING_APPROVAL"),
+        eq(orders.reviewRevision, input.expectedRevision),
+      ),
+    )
     .returning();
   if (!updated[0]) throw new Error("INVALID_STATE");
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type ReplacementLine = {
   orderItemId: string;
@@ -13,9 +13,11 @@ type ReplacementLine = {
 
 export function OrderReplacementForm({
   orderId,
+  reviewRevision,
   initialItems,
 }: {
   orderId: string;
+  reviewRevision: number;
   initialItems: ReplacementLine[];
 }) {
   const router = useRouter();
@@ -23,16 +25,22 @@ export function OrderReplacementForm({
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const idempotencyKey = useRef<{ revision: number; key: string } | null>(null);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    if (idempotencyKey.current?.revision !== reviewRevision) {
+      idempotencyKey.current = { revision: reviewRevision, key: crypto.randomUUID() };
+    }
     try {
       const response = await fetch(`/api/admin/orders/${orderId}/replacement`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          reviewRevision,
+          idempotencyKey: idempotencyKey.current.key,
           reason,
           items: items.map((item) => ({
             orderItemId: item.orderItemId,

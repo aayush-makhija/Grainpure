@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -71,19 +72,30 @@ export const reversalReferences = pgTable("reversal_references", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const replacementRecords = pgTable("replacement_records", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  orderId: uuid("order_id")
-    .notNull()
-    .references(() => orders.id, { onDelete: "restrict" }),
-  actorId: uuid("actor_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "restrict" }),
-  reason: text("reason").notNull(),
-  previousSnapshot: text("previous_snapshot").notNull(),
-  replacementSnapshot: text("replacement_snapshot").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const replacementRecords = pgTable(
+  "replacement_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    idempotencyKey: uuid("idempotency_key").notNull(),
+    requestFingerprint: text("request_fingerprint").notNull(),
+    reason: text("reason").notNull(),
+    previousSnapshot: text("previous_snapshot").notNull(),
+    replacementSnapshot: text("replacement_snapshot").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("replacement_records_order_idempotency_unique").on(
+      table.orderId,
+      table.idempotencyKey,
+    ),
+  ],
+);
 
 export const auditEvents = pgTable(
   "audit_events",

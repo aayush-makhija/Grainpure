@@ -36,6 +36,20 @@
       "when": 1797406043000,
       "tag": "0004_first_miek",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797416046000,
+      "tag": "0005_review_write_fence",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797416200000,
+      "tag": "0006_replacement_idempotency",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, type DatabaseTransaction } from "@/src/db";
 import { auditEvents, orderItems, orders, replacementRecords } from "@/src/db/schema";
 import { auditDetails } from "@/src/lib/audit-log";
@@ -32,11 +32,20 @@ export async function replaceApprovedOrder(
     orderId: string;
     actorId: string;
     reason: string;
+    expectedRevision: number;
+    idempotencyKey: string;
     items: ReplacementItem[];
   },
   client?: DatabaseTransaction,
 ) {
   if (!input.reason.trim()) throw new Error("REPLACEMENT_REASON_REQUIRED");
+  const requestFingerprint = JSON.stringify({
+    orderId: input.orderId,
+    actorId: input.actorId,
+    expectedRevision: input.expectedRevision,
+    reason: input.reason.trim(),
+    items: [...input.items].sort((a, b) => a.orderItemId.localeCompare(b.orderItemId)),
+  });
   const execute = async (tx: DatabaseTransaction) => {
     const [order] = await tx
       .select()
@@ -45,7 +54,24 @@ export async function replaceApprovedOrder(
       .limit(1)
       .for("update");
     if (!order) return null;
+    const [priorAttempt] = await tx
+      .select()
+      .from(replacementRecords)
+      .where(
+        and(
+          eq(replacementRecords.orderId, order.id),
+          eq(replacementRecords.idempotencyKey, input.idempotencyKey),
+        ),
+      )
+      .limit(1);
+    if (priorAttempt) {
+      if (priorAttempt.requestFingerprint !== requestFingerprint)
+        throw new Error("REPLACEMENT_IDEMPOTENCY_KEY_REUSED");
+      return priorAttempt;
+    }
+    if (order.reviewRevision !== input.expectedRevision) throw new Error("STALE_REPLACEMENT");
     if (order.status !== "APPROVED") throw new Error("INVALID_STATE");
+    await tx.execute(sql`select set_config('grainpure.allow_order_replacement', 'on', true)`);
     const original = await tx
       .select()
       .from(orderItems)
@@ -88,15 +114,29 @@ export async function replaceApprovedOrder(
     const totalAmount = replacementSnapshot
       .reduce((sum, item) => sum + Number(item.itemTotal), 0)
       .toFixed(2);
-    await tx
+    const [updatedOrder] = await tx
       .update(orders)
-      .set({ totalAmount, updatedAt: new Date() })
-      .where(and(eq(orders.id, order.id), eq(orders.status, "APPROVED")));
+      .set({
+        totalAmount,
+        reviewRevision: sql`${orders.reviewRevision} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(orders.id, order.id),
+          eq(orders.status, "APPROVED"),
+          eq(orders.reviewRevision, input.expectedRevision),
+        ),
+      )
+      .returning({ id: orders.id });
+    if (!updatedOrder) throw new Error("STALE_REPLACEMENT");
     const [record] = await tx
       .insert(replacementRecords)
       .values({
         orderId: order.id,
         actorId: input.actorId,
+        idempotencyKey: input.idempotencyKey,
+        requestFingerprint,
         reason: input.reason.trim(),
         previousSnapshot: JSON.stringify(previousSnapshot),
         replacementSnapshot: JSON.stringify(replacementSnapshot),

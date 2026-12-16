@@ -2,7 +2,10 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, type DatabaseTransaction } from "@/src/db";
 import { orderItems, orders } from "@/src/db/schema";
 import { getActiveProducts } from "@/src/features/products/product-selection";
-import { assertOrderTransition } from "@/src/features/orders/order-transitions";
+import {
+  assertOrderTransition,
+  assertReviewRevision,
+} from "@/src/features/orders/order-transitions";
 
 export function calculateOrderLine(input: { quantity: number; capturedUnitPrice: number }) {
   const itemTotal =
@@ -144,10 +147,12 @@ export async function getOwnedOrder(
 export async function submitDraftOrder(
   orderId: string,
   brokerId: string,
+  expectedRevision: number,
   tx: DatabaseTransaction | typeof db = db,
 ) {
   const order = await getOwnedOrder(orderId, brokerId, tx);
   if (!order) return null;
+  assertReviewRevision(order.reviewRevision, expectedRevision);
   assertOrderTransition(order.status, "PENDING_APPROVAL");
   const [items] = await tx
     .select({ id: orderItems.id })
@@ -170,16 +175,18 @@ export async function submitDraftOrder(
         eq(orders.id, orderId),
         eq(orders.brokerId, brokerId),
         inArray(orders.status, ["DRAFT", "REJECTED"]),
+        eq(orders.reviewRevision, expectedRevision),
       ),
     )
     .returning();
-  if (!updated) throw new Error("INVALID_STATE");
+  if (!updated) throw new Error("STALE_REVIEW");
   return updated;
 }
 
 export async function cancelPendingOrder(
   orderId: string,
   brokerId: string,
+  expectedRevision: number,
   tx: DatabaseTransaction | typeof db = db,
 ) {
   const execute = async (transaction: DatabaseTransaction) => {
@@ -190,6 +197,7 @@ export async function cancelPendingOrder(
       .limit(1)
       .for("update");
     if (!order) return null;
+    assertReviewRevision(order.reviewRevision, expectedRevision);
     assertOrderTransition(order.status, "CANCELLED");
     const [updated] = await transaction
       .update(orders)
@@ -199,6 +207,7 @@ export async function cancelPendingOrder(
           eq(orders.id, orderId),
           eq(orders.brokerId, brokerId),
           eq(orders.status, "PENDING_APPROVAL"),
+          eq(orders.reviewRevision, expectedRevision),
         ),
       )
       .returning();

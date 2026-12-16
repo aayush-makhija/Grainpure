@@ -7,6 +7,7 @@ type Order = {
   id: string;
   orderNumber: string | null;
   status: string;
+  reviewRevision: number;
   totalAmount: string;
   customerName: string | null;
   rejectionReason: string | null;
@@ -55,11 +56,16 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
   }, [orderId]);
 
   async function action(actionName: "submit" | "cancel") {
+    if (!order) return;
     setError("");
     setNotice("");
     setPendingAction(actionName);
     try {
-      const response = await fetch(`/api/orders/${orderId}/${actionName}`, { method: "POST" });
+      const response = await fetch(`/api/orders/${orderId}/${actionName}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewRevision: order.reviewRevision }),
+      });
       const body = await response.json();
       if (!response.ok) {
         setError(

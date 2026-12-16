@@ -1,3 +1,7 @@
+-- Hold both write tables through validation and every scale-zero conversion.
+-- PostgreSQL's migrator runs each migration transactionally, so this lock is
+-- released only after the conversion commits or the migration rolls back.
+LOCK TABLE "order_items", "dispatch_items" IN ACCESS EXCLUSIVE MODE;--> statement-breakpoint
 DO $$
 BEGIN
   IF EXISTS (
