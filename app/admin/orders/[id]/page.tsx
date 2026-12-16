@@ -197,6 +197,9 @@ export default async function AdminOrderDetailPage({
         )}
         {order.status === "APPROVED" && (
           <OrderReplacementForm
+            key={`${id}:${order.reviewRevision}:${JSON.stringify(
+              items.map((item) => [item.id, item.quantity, item.dispatchedQuantity]),
+            )}`}
             orderId={id}
             reviewRevision={order.reviewRevision}
             initialItems={items.map((item) => ({
