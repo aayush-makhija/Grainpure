@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 type ReplacementLine = {
   orderItemId: string;
@@ -28,15 +28,6 @@ export function OrderReplacementForm({
   const idempotencyKey = useRef<{ revision: number; key: string } | null>(null);
   const baseRevision = useRef(reviewRevision);
   const [draftRevision, setDraftRevision] = useState(reviewRevision);
-
-  useEffect(() => {
-    setItems(initialItems);
-    setReason("");
-    setMessage("");
-    setDraftRevision(reviewRevision);
-    baseRevision.current = reviewRevision;
-    idempotencyKey.current = null;
-  }, [initialItems, reviewRevision]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
