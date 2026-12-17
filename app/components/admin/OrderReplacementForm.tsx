@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type ReplacementLine = {
   orderItemId: string;
@@ -26,20 +26,35 @@ export function OrderReplacementForm({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const idempotencyKey = useRef<{ revision: number; key: string } | null>(null);
+  const baseRevision = useRef(reviewRevision);
+  const [draftRevision, setDraftRevision] = useState(reviewRevision);
+
+  useEffect(() => {
+    setItems(initialItems);
+    setReason("");
+    setMessage("");
+    setDraftRevision(reviewRevision);
+    baseRevision.current = reviewRevision;
+    idempotencyKey.current = null;
+  }, [initialItems, reviewRevision]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (draftRevision !== reviewRevision || baseRevision.current !== reviewRevision) {
+      setMessage("Order data changed. Review the refreshed quantities before submitting.");
+      return;
+    }
     setBusy(true);
     setMessage("");
-    if (idempotencyKey.current?.revision !== reviewRevision) {
-      idempotencyKey.current = { revision: reviewRevision, key: crypto.randomUUID() };
+    if (idempotencyKey.current?.revision !== draftRevision) {
+      idempotencyKey.current = { revision: draftRevision, key: crypto.randomUUID() };
     }
     try {
       const response = await fetch(`/api/admin/orders/${orderId}/replacement`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          reviewRevision,
+          reviewRevision: draftRevision,
           idempotencyKey: idempotencyKey.current.key,
           reason,
           items: items.map((item) => ({
