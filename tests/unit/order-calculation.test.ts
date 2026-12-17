@@ -8,10 +8,10 @@ import {
 
 describe("order calculations", () => {
   it("captures price and quantity into an exact item total", () => {
-    expect(calculateOrderLine({ quantity: 2.5, capturedUnitPrice: 125.5 })).toEqual({
-      quantity: 2.5,
+    expect(calculateOrderLine({ quantity: 2, capturedUnitPrice: 125.5 })).toEqual({
+      quantity: 2,
       capturedUnitPrice: 125.5,
-      itemTotal: 313.75,
+      itemTotal: 251,
     });
   });
 
@@ -25,11 +25,13 @@ describe("order calculations", () => {
     expect(calculateOrderTotal([313.75, 40, 100])).toBe(453.75);
   });
 
-  it("supports quantities with at most three decimal places", () => {
-    expect(normalizeOrderQuantity(2.5)).toBe(2.5);
-    expect(normalizeOrderQuantity(1.125)).toBe(1.125);
-    expect(() => normalizeOrderQuantity(1.1234)).toThrow(
-      "Item quantities must use at most three decimal places",
+  it("accepts only positive whole quantities", () => {
+    expect(normalizeOrderQuantity(2)).toBe(2);
+    expect(() => normalizeOrderQuantity(1.5)).toThrow(
+      "Item quantities must be positive whole numbers",
+    );
+    expect(() => normalizeOrderQuantity(0)).toThrow(
+      "Item quantities must be positive whole numbers",
     );
   });
 });

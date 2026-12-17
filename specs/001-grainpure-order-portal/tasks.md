@@ -132,21 +132,21 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 ### Tests for User Story 3
 
-- [ ] T057 [P] [US3] Write status-transition unit tests for approval, rejection, resubmission, and cancellation in `tests/unit/order-transitions.test.ts`.
-- [ ] T058 [P] [US3] Write Admin approval/rejection authorization and history integration tests in `tests/integration/admin-orders.test.ts`.
-- [ ] T059 [P] [US3] Write approved-order edit-lock end-to-end tests in `tests/e2e/admin-order-review.spec.ts`.
+- [X] T057 [P] [US3] Write status-transition unit tests for approval, rejection, resubmission, and cancellation in `tests/unit/order-transitions.test.ts`.
+- [X] T058 [P] [US3] Write Admin approval/rejection authorization and history integration tests in `tests/integration/admin-orders.test.ts`.
+- [X] T059 [P] [US3] Write approved-order edit-lock end-to-end tests in `tests/e2e/admin-order-review.spec.ts`.
 
 ### Implementation for User Story 3
 
-- [ ] T060 [P] [US3] Implement explicit DRAFT/PENDING_APPROVAL/APPROVED/REJECTED/CANCELLED state transitions in `src/features/orders/order-transitions.ts`.
-- [ ] T061 [P] [US3] Implement Admin approval and rejection services in `src/features/orders/review-service.ts`.
-- [ ] T062 [US3] Implement approval and rejection route handlers in `app/api/admin/orders/[id]/approve/route.ts` and `app/api/admin/orders/[id]/reject/route.ts`.
-- [ ] T063 [US3] Implement append-only approval, rejection, and status-history records in `src/features/orders/status-history.ts`.
-- [ ] T064 [P] [US3] Implement approved-order reversal and replacement snapshot workflow in `src/features/orders/replacement-service.ts`.
-- [ ] T065 [US3] Implement the authorized approved-order replacement route in `app/api/admin/orders/[id]/replacement/route.ts`.
-- [ ] T066 [P] [US3] Build the Admin submitted-order review queue in `app/admin/orders/page.tsx`.
-- [ ] T067 [P] [US3] Build approval, rejection reason, history, and replacement UI in `app/admin/orders/[id]/page.tsx`.
-- [ ] T068 [US3] Prevent ordinary Broker edits and deletions of approved order items in `src/features/orders/order-service.ts`.
+- [X] T060 [P] [US3] Implement explicit DRAFT/PENDING_APPROVAL/APPROVED/REJECTED/CANCELLED state transitions in `src/features/orders/order-transitions.ts`.
+- [X] T061 [P] [US3] Implement Admin approval and rejection services in `src/features/orders/review-service.ts`.
+- [X] T062 [US3] Implement approval and rejection route handlers in `app/api/admin/orders/[id]/approve/route.ts` and `app/api/admin/orders/[id]/reject/route.ts`.
+- [X] T063 [US3] Implement append-only approval, rejection, and status-history records in `src/features/orders/status-history.ts`.
+- [X] T064 [P] [US3] Implement approved-order reversal and replacement snapshot workflow in `src/features/orders/replacement-service.ts`.
+- [X] T065 [US3] Implement the authorized approved-order replacement route in `app/api/admin/orders/[id]/replacement/route.ts`.
+- [X] T066 [P] [US3] Build the Admin submitted-order review queue in `app/admin/orders/page.tsx`.
+- [X] T067 [P] [US3] Build approval, rejection reason, history, and replacement UI in `app/admin/orders/[id]/page.tsx`.
+- [X] T068 [US3] Prevent ordinary Broker edits and deletions of approved order items in `src/features/orders/order-service.ts`.
 
 **Checkpoint**: At this point, User Story 3 is fully functional and testable independently.
 

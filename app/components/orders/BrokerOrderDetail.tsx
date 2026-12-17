@@ -7,6 +7,7 @@ type Order = {
   id: string;
   orderNumber: string | null;
   status: string;
+  reviewRevision: number;
   totalAmount: string;
   customerName: string | null;
   rejectionReason: string | null;
@@ -55,11 +56,16 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
   }, [orderId]);
 
   async function action(actionName: "submit" | "cancel") {
+    if (!order) return;
     setError("");
     setNotice("");
     setPendingAction(actionName);
     try {
-      const response = await fetch(`/api/orders/${orderId}/${actionName}`, { method: "POST" });
+      const response = await fetch(`/api/orders/${orderId}/${actionName}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewRevision: order.reviewRevision }),
+      });
       const body = await response.json();
       if (!response.ok) {
         setError(
@@ -162,7 +168,7 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
     (editLines.length === 0 ||
       editLines.some(
         (line) =>
-          !line.productId || !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0,
+          !line.productId || !Number.isSafeInteger(Number(line.quantity)) || Number(line.quantity) <= 0,
       ) ||
       hasDuplicateEditLines);
   return (
@@ -330,8 +336,8 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
                     <input
                       required
                       type="number"
-                      min="0.001"
-                      step="0.001"
+                      min="1"
+                      step="1"
                       value={line.quantity}
                       onChange={(event) =>
                         setEditLines((current) =>

@@ -15,6 +15,8 @@ import { orderStatusEnum } from "./enums";
 import { customers, products } from "./catalog";
 import { brokers, users } from "./users";
 
+export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+
 export const orderNumberSequence = pgSequence("order_number_seq", { startWith: 1 });
 
 export const orders = pgTable(
@@ -29,6 +31,7 @@ export const orders = pgTable(
       .notNull()
       .references(() => customers.id, { onDelete: "restrict" }),
     status: orderStatusEnum("status").notNull().default("DRAFT"),
+    reviewRevision: integer("review_revision").notNull().default(0),
     totalAmount: numeric("total_amount", { precision: 16, scale: 2 }).notNull().default("0"),
     rejectionReason: text("rejection_reason"),
     approvalActorId: uuid("approval_actor_id").references(() => users.id, { onDelete: "restrict" }),
@@ -73,6 +76,15 @@ export const orderItems = pgTable(
   (table) => [
     check("order_items_quantity_nonnegative", sql`${table.quantity} >= 0`),
     check("order_items_dispatched_nonnegative", sql`${table.dispatchedQuantity} >= 0`),
+    check("order_items_quantity_whole", sql`${table.quantity} = trunc(${table.quantity})`),
+    check(
+      "order_items_dispatched_whole",
+      sql`${table.dispatchedQuantity} = trunc(${table.dispatchedQuantity})`,
+    ),
+    check(
+      "order_items_pending_whole",
+      sql`${table.pendingQuantity} = trunc(${table.pendingQuantity})`,
+    ),
   ],
 );
 

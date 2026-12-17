@@ -41,6 +41,7 @@ export async function getBrokerOrderDetailForUser(orderId: string, userId: strin
         id: orders.id,
         orderNumber: orders.orderNumber,
         status: orders.status,
+        reviewRevision: orders.reviewRevision,
         totalAmount: orders.totalAmount,
         rejectionReason: orders.rejectionReason,
         customerName: customers.name,

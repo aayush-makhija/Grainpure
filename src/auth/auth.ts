@@ -22,9 +22,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       const accountId = user?.id ?? token.sub;
       if (!accountId) return { ...token, active: false };
+
+      // Credentials authentication already returns the role. Avoid a second DB
+      // lookup during sign-in; keep refresh checks for later session reads.
+      if (user?.id && user.role && trigger !== "update") {
+        return refreshSessionToken(
+          { ...token, sub: user.id },
+          { id: user.id, role: user.role },
+          async (id) => ({ id, role: user.role!, active: true }),
+        );
+      }
 
       const { db } = await import("@/src/db");
       const { users } = await import("@/src/db/schema");

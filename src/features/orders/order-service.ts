@@ -2,6 +2,10 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, type DatabaseTransaction } from "@/src/db";
 import { orderItems, orders } from "@/src/db/schema";
 import { getActiveProducts } from "@/src/features/products/product-selection";
+import {
+  assertOrderTransition,
+  assertReviewRevision,
+} from "@/src/features/orders/order-transitions";
 
 export function calculateOrderLine(input: { quantity: number; capturedUnitPrice: number }) {
   const itemTotal =
@@ -31,17 +35,17 @@ export function canBrokerMutateOrder(
   );
 }
 
+export function assertBrokerOrderEditable(status: string) {
+  if (status === "APPROVED" || status === "COMPLETED") throw new Error("INVALID_STATE");
+}
+
 export type OrderItemInput = { productId: string; quantity: number };
 
 export function normalizeOrderQuantity(quantity: number) {
-  if (!Number.isFinite(quantity) || quantity <= 0) {
-    throw new Error("Item quantities must be positive");
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error("Item quantities must be positive whole numbers");
   }
-  const normalized = Number(quantity.toFixed(3));
-  if (normalized !== quantity) {
-    throw new Error("Item quantities must use at most three decimal places");
-  }
-  return normalized;
+  return quantity;
 }
 
 export function validateUniqueOrderItems(items: OrderItemInput[]) {
@@ -113,12 +117,12 @@ export async function createDraftOrder(input: {
       captured.map((item) => ({
         orderId: order.id,
         productId: item.productId,
-        quantity: item.quantity.toFixed(3),
+        quantity: item.quantity.toFixed(0),
         capturedUnitPrice: item.unitPrice.toFixed(2),
         capturedUnit: item.unit,
         itemTotal: item.itemTotal.toFixed(2),
         dispatchedQuantity: "0",
-        pendingQuantity: item.quantity.toFixed(3),
+        pendingQuantity: item.quantity.toFixed(0),
       })),
     );
     return order;
@@ -143,11 +147,13 @@ export async function getOwnedOrder(
 export async function submitDraftOrder(
   orderId: string,
   brokerId: string,
+  expectedRevision: number,
   tx: DatabaseTransaction | typeof db = db,
 ) {
   const order = await getOwnedOrder(orderId, brokerId, tx);
   if (!order) return null;
-  if (!["DRAFT", "REJECTED"].includes(order.status)) throw new Error("INVALID_STATE");
+  assertReviewRevision(order.reviewRevision, expectedRevision);
+  assertOrderTransition(order.status, "PENDING_APPROVAL");
   const [items] = await tx
     .select({ id: orderItems.id })
     .from(orderItems)
@@ -157,6 +163,7 @@ export async function submitDraftOrder(
     .update(orders)
     .set({
       status: "PENDING_APPROVAL",
+      reviewRevision: sql`${orders.reviewRevision} + 1`,
       orderNumber: sql`nextval('order_number_seq')::text`,
       submittedAt: new Date(),
       rejectionReason: null,
@@ -168,27 +175,47 @@ export async function submitDraftOrder(
         eq(orders.id, orderId),
         eq(orders.brokerId, brokerId),
         inArray(orders.status, ["DRAFT", "REJECTED"]),
+        eq(orders.reviewRevision, expectedRevision),
       ),
     )
     .returning();
-  if (!updated) throw new Error("INVALID_STATE");
+  if (!updated) throw new Error("STALE_REVIEW");
   return updated;
 }
 
 export async function cancelPendingOrder(
   orderId: string,
   brokerId: string,
+  expectedRevision: number,
   tx: DatabaseTransaction | typeof db = db,
 ) {
-  const order = await getOwnedOrder(orderId, brokerId, tx);
-  if (!order) return null;
-  if (order.status !== "PENDING_APPROVAL") throw new Error("INVALID_STATE");
-  const [updated] = await tx
-    .update(orders)
-    .set({ status: "CANCELLED", cancelledAt: new Date(), updatedAt: new Date() })
-    .where(eq(orders.id, orderId))
-    .returning();
-  return updated;
+  const execute = async (transaction: DatabaseTransaction) => {
+    const [order] = await transaction
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.brokerId, brokerId)))
+      .limit(1)
+      .for("update");
+    if (!order) return null;
+    assertReviewRevision(order.reviewRevision, expectedRevision);
+    assertOrderTransition(order.status, "CANCELLED");
+    const [updated] = await transaction
+      .update(orders)
+      .set({ status: "CANCELLED", cancelledAt: new Date(), updatedAt: new Date() })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.brokerId, brokerId),
+          eq(orders.status, "PENDING_APPROVAL"),
+          eq(orders.reviewRevision, expectedRevision),
+        ),
+      )
+      .returning();
+    if (!updated) throw new Error("INVALID_STATE");
+    return updated;
+  };
+
+  return tx === db ? db.transaction(execute) : execute(tx as DatabaseTransaction);
 }
 
 export async function updateDraftOrder(
@@ -206,9 +233,7 @@ export async function updateDraftOrder(
       .limit(1)
       .for("update");
     if (!order) return null;
-    if (!["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(order.status)) {
-      throw new Error("INVALID_STATE");
-    }
+    assertBrokerOrderEditable(order.status);
     if (items.length === 0) throw new Error("VALIDATION_ERROR");
     if (!validateUniqueOrderItems(items)) {
       throw new Error("Duplicate product lines are not allowed");
@@ -234,7 +259,8 @@ export async function updateDraftOrder(
     const captured = items.map((item) => {
       const existing = existingByProductId.get(item.productId);
       const product = existing ? null : productsById.get(item.productId);
-      if (!existing && !product) throw new Error("One or more products are inactive or unavailable");
+      if (!existing && !product)
+        throw new Error("One or more products are inactive or unavailable");
       const quantity = normalizeOrderQuantity(item.quantity);
       const unitPrice = Number(existing?.capturedUnitPrice ?? product!.unitPrice);
       const unit = existing?.capturedUnit ?? product!.unit;
@@ -256,6 +282,7 @@ export async function updateDraftOrder(
       .update(orders)
       .set({
         ...(customerId ? { customerId } : {}),
+        reviewRevision: sql`${orders.reviewRevision} + 1`,
         totalAmount: total.toFixed(2),
         updatedAt: new Date(),
       })
@@ -272,11 +299,11 @@ export async function updateDraftOrder(
     for (const item of captured) {
       const existing = existingByProductId.get(item.productId);
       const values = {
-        quantity: item.quantity.toFixed(3),
+        quantity: item.quantity.toFixed(0),
         capturedUnitPrice: item.unitPrice.toFixed(2),
         capturedUnit: item.unit,
         itemTotal: item.itemTotal.toFixed(2),
-        pendingQuantity: item.quantity.toFixed(3),
+        pendingQuantity: item.quantity.toFixed(0),
         updatedAt: new Date(),
       };
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { requireSessionRole } from "@/src/auth/guards";
 import { apiError } from "@/src/lib/api-errors";
 import { getBrokerIdForUser, getOwnedCustomer } from "@/src/features/customers/customer-service";
-import { updateDraftOrder } from "@/src/features/orders/order-service";
+import { getOwnedOrder, updateDraftOrder } from "@/src/features/orders/order-service";
 import { getBrokerOrderDetailForUser } from "@/src/features/orders/order-queries";
 import { recordOrderAudit } from "@/src/features/orders/audit";
 import { appendOrderStatusHistory } from "@/src/features/orders/order-history";
@@ -30,7 +30,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .object({
         customerId: z.uuid().optional(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().positive() }))
+          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
           .min(1)
           .refine(
             (items) => new Set(items.map((item) => item.productId)).size === items.length,
@@ -39,6 +39,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       })
       .safeParse(await request.json());
     if (!parsed.success) return apiError("VALIDATION_ERROR", "Order details are invalid");
+
+    const existingOrder = await getOwnedOrder(id, brokerId);
+    if (!existingOrder) return apiError("NOT_FOUND", "Order was not found");
+    if (existingOrder.status === "APPROVED" || existingOrder.status === "COMPLETED") {
+      return apiError("INVALID_STATE", "Approved order items are locked");
+    }
 
     if (parsed.data.customerId && !(await getOwnedCustomer(parsed.data.customerId, brokerId))) {
       return apiError("NOT_FOUND", "Customer was not found");
@@ -72,7 +78,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       await appendOrderStatusHistory(
         {
           orderId: updated.id,
-          previousStatus: updated.status,
+          previousStatus: existingOrder.status,
           newStatus: updated.status,
           actorId: identity.id,
           source: "BROKER_EDIT",
@@ -98,7 +104,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       return apiError("VALIDATION_ERROR", error.message);
     if (error instanceof Error && error.message.includes("Duplicate product lines"))
       return apiError("VALIDATION_ERROR", error.message);
-    if (error instanceof Error && error.message.includes("at most three decimal places"))
+    if (error instanceof Error && error.message.includes("whole numbers"))
       return apiError("VALIDATION_ERROR", error.message);
     return apiError("VALIDATION_ERROR", "Order could not be updated");
   }

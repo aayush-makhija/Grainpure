@@ -166,8 +166,8 @@ export function NewOrderForm() {
                 <input
                   required
                   type="number"
-                  min="0.001"
-                  step="0.001"
+                  min="1"
+                  step="1"
                   value={line.quantity}
                   onChange={(event) =>
                     setLines((current) =>
