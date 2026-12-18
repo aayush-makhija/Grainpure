@@ -1,5 +1,10 @@
 export type ApiErrorCode =
-  "VALIDATION_ERROR" | "PERMISSION_DENIED" | "CONFLICT" | "NOT_FOUND" | "INVALID_STATE";
+  | "VALIDATION_ERROR"
+  | "PERMISSION_DENIED"
+  | "CONFLICT"
+  | "NOT_FOUND"
+  | "INVALID_STATE"
+  | "INTERNAL_ERROR";
 
 export function apiError(
   code: ApiErrorCode,
@@ -21,5 +26,7 @@ function statusFor(code: ApiErrorCode) {
       return 404;
     case "INVALID_STATE":
       return 422;
+    case "INTERNAL_ERROR":
+      return 500;
   }
 }

@@ -1,7 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, type DatabaseTransaction } from "@/src/db";
-import { auditEvents, orderItems, orders, replacementRecords } from "@/src/db/schema";
+import {
+  auditEvents,
+  orderItems,
+  orderStatusHistory,
+  orders,
+  replacementRecords,
+} from "@/src/db/schema";
 import { auditDetails } from "@/src/lib/audit-log";
+import { isOrderFullyDispatched } from "@/src/features/dispatches/dispatch-balances";
 
 export type ReplacementItem = { orderItemId: string; quantity: number };
 
@@ -114,10 +121,14 @@ export async function replaceApprovedOrder(
     const totalAmount = replacementSnapshot
       .reduce((sum, item) => sum + Number(item.itemTotal), 0)
       .toFixed(2);
+    const completed = isOrderFullyDispatched(
+      replacementSnapshot.map((item) => item.pendingQuantity),
+    );
     const [updatedOrder] = await tx
       .update(orders)
       .set({
         totalAmount,
+        ...(completed ? { status: "COMPLETED" as const } : {}),
         reviewRevision: sql`${orders.reviewRevision} + 1`,
         updatedAt: new Date(),
       })
@@ -150,6 +161,28 @@ export async function replaceApprovedOrder(
       entityId: order.id,
       details: auditDetails({ reason: input.reason.trim(), replacementRecordId: record.id }),
     });
+    if (completed) {
+      await tx.insert(orderStatusHistory).values({
+        orderId: order.id,
+        previousStatus: "APPROVED",
+        newStatus: "COMPLETED",
+        actorId: input.actorId,
+        source: "ADMIN_ORDER_REPLACEMENT",
+        remarks: "Corrected quantities leave no amount pending",
+      });
+      await tx.insert(auditEvents).values({
+        actorId: input.actorId,
+        actorRole: "ADMIN",
+        eventType: "ORDER_COMPLETED",
+        entityType: "ORDER",
+        entityId: order.id,
+        details: auditDetails({
+          source: "ADMIN_ORDER_REPLACEMENT",
+          reason: input.reason.trim(),
+          replacementRecordId: record.id,
+        }),
+      });
+    }
     return record;
   };
   return client ? execute(client) : db.transaction(execute);

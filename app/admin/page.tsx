@@ -1,15 +1,81 @@
-import { AppShell } from "@/app/components/layout/AppShell";
 import Link from "next/link";
+import { and, count, eq, gt, inArray } from "drizzle-orm";
+import { AppShell } from "@/app/components/layout/AppShell";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
+import { db } from "@/src/db";
+import { invitations, orders, users } from "@/src/db/schema";
 
 export default async function AdminPage() {
   const session = await auth();
   if (!session?.user?.active) redirect("/");
   if (session.user.role !== "ADMIN")
-    redirect(`/${session.user.role === "BROKER" ? "broker" : "warehouse"}`);
+    redirect("/" + (session.user.role === "BROKER" ? "broker" : "warehouse"));
 
+  const [accountGroups, pendingInvitationRows, pendingOrderRows] = await Promise.all([
+    db
+      .select({
+        role: users.role,
+        active: users.active,
+        total: count(),
+      })
+      .from(users)
+      .where(inArray(users.role, ["BROKER", "WAREHOUSE_SUPERVISOR"]))
+      .groupBy(users.role, users.active),
+    db
+      .select({ total: count() })
+      .from(invitations)
+      .where(and(eq(invitations.status, "PENDING"), gt(invitations.expiresAt, new Date()))),
+    db.select({ total: count() }).from(orders).where(eq(orders.status, "PENDING_APPROVAL")),
+  ]);
+
+  const activeAccounts = accountGroups
+    .filter((group) => group.active)
+    .reduce((sum, group) => sum + Number(group.total), 0);
+  const activeBrokers = Number(
+    accountGroups.find((group) => group.role === "BROKER" && group.active)?.total ?? 0,
+  );
+  const activeSupervisors = Number(
+    accountGroups.find((group) => group.role === "WAREHOUSE_SUPERVISOR" && group.active)?.total ??
+      0,
+  );
+  const activeInvitations = Number(pendingInvitationRows[0]?.total ?? 0);
+  const ordersAwaitingReview = Number(pendingOrderRows[0]?.total ?? 0);
   const name = session.user.name ?? "Admin";
+
+  const cards = [
+    {
+      label: "Active managed accounts",
+      count: activeAccounts,
+      detail: activeBrokers + " Brokers · " + activeSupervisors + " Warehouse Supervisors",
+      action: "Manage accounts",
+      href: "/admin/users#managed-accounts",
+      accent: "bg-[#147543]",
+    },
+    {
+      label: "Invitations awaiting activation",
+      count: activeInvitations,
+      detail:
+        activeInvitations === 0
+          ? "No valid invitations need a response."
+          : "Valid invitation links waiting to be used.",
+      action: "Review invitations",
+      href: "/admin/users#invitations",
+      accent: "bg-[#bd2027]",
+    },
+    {
+      label: "Orders awaiting review",
+      count: ordersAwaitingReview,
+      detail:
+        ordersAwaitingReview === 0
+          ? "No submitted orders need your decision."
+          : "Submitted by Brokers and waiting for your decision.",
+      action: "Review orders",
+      href: "/admin/orders?status=PENDING_APPROVAL",
+      accent: "bg-[#a86b38]",
+    },
+  ];
+
   return (
     <AppShell
       title="Admin dashboard"
@@ -17,7 +83,7 @@ export default async function AdminPage() {
       userName={name}
       navigation={[
         { href: "/admin", label: "Overview" },
-        { href: "/admin/orders", label: "Order review" },
+        { href: "/admin/orders", label: "Orders" },
         { href: "/admin/users", label: "Accounts & invitations" },
       ]}
     >
@@ -28,38 +94,28 @@ export default async function AdminPage() {
           <h2 className="mt-2 max-w-xl text-3xl font-bold tracking-tight sm:text-4xl">
             Operations overview
           </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/78">
-            Review accounts, invitations, approvals, and the complete operational workflow.
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/85">
+            See what needs attention and open the right workspace to take action.
           </p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          {[
-            {
-              label: "Accounts",
-              detail: "Role-based access",
-              accent: "bg-[#147543]",
-            },
-            {
-              label: "Invitations",
-              detail: "Onboarding status",
-              accent: "bg-[#bd2027]",
-            },
-            { label: "Orders", detail: "Approval queue", accent: "bg-[#a86b38]" },
-          ].map((item) => (
-            <article
-              key={item.label}
-              className="group rounded-2xl border border-[#b7773e]/15 bg-white p-5 shadow-[0_14px_38px_-28px_rgba(92,54,28,0.55)] transition hover:-translate-y-1 hover:shadow-[0_18px_42px_-24px_rgba(92,54,28,0.45)]"
+          {cards.map((card) => (
+            <Link
+              key={card.label}
+              href={card.href}
+              className="group rounded-2xl border border-[#b7773e]/15 bg-white p-5 shadow-[0_14px_38px_-28px_rgba(92,54,28,0.55)] transition hover:-translate-y-1 hover:shadow-[0_18px_42px_-24px_rgba(92,54,28,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176b47]"
             >
-              <div className={`h-1.5 w-12 rounded-full ${item.accent}`} />
+              <div className={"h-1.5 w-12 rounded-full " + card.accent} />
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-[#81796d]">
-                {item.label}
+                {card.label}
               </p>
-              {item.label === "Orders" ? (
-                <Link href="/admin/orders" className="mt-2 inline-block text-xl font-bold text-[#28231f] underline decoration-[#a86b38]/40 underline-offset-4">Review queue</Link>
-              ) : <p className="mt-2 text-xl font-bold text-[#28231f]">—</p>}
-              <p className="mt-1 text-sm text-[#81796d]">{item.detail}</p>
-            </article>
+              <p className="mt-2 text-3xl font-bold text-[#28231f]">{card.count}</p>
+              <p className="mt-1 min-h-10 text-sm text-[#81796d]">{card.detail}</p>
+              <span className="mt-3 inline-block text-sm font-bold text-[#176b47] underline decoration-[#176b47]/30 underline-offset-4 group-hover:decoration-[#176b47]">
+                {card.action} <span aria-hidden="true">→</span>
+              </span>
+            </Link>
           ))}
         </div>
       </section>
