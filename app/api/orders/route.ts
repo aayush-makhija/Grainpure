@@ -6,6 +6,7 @@ import { createDraftOrder } from "@/src/features/orders/order-service";
 import { listBrokerOrdersForUser } from "@/src/features/orders/order-queries";
 import { recordOrderAudit } from "@/src/features/orders/audit";
 import { db } from "@/src/db";
+import { structuredLog } from "@/src/lib/logger";
 
 export async function GET(request: Request) {
   try {
@@ -25,14 +26,24 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { identity } = await requireSessionRole(["BROKER"]);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return apiError("VALIDATION_ERROR", "Request body must be valid JSON");
+    }
     const parsed = z
       .object({
         customerId: z.uuid(),
         items: z
           .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
-          .min(1),
+          .min(1)
+          .refine(
+            (items) => new Set(items.map((item) => item.productId)).size === items.length,
+            "Duplicate product lines are not allowed",
+          ),
       })
-      .safeParse(await request.json());
+      .safeParse(body);
     if (!parsed.success)
       return apiError(
         "VALIDATION_ERROR",
@@ -68,9 +79,30 @@ export async function POST(request: Request) {
         "One or more products are inactive or unavailable",
         "Item quantities must be positive",
         "Item quantities must be positive whole numbers",
+        "Duplicate product lines are not allowed",
       ].includes(message)
     )
       return apiError("VALIDATION_ERROR", message);
-    return apiError("VALIDATION_ERROR", "Order could not be created");
+
+    let rootError: unknown = error;
+    for (let depth = 0; depth < 5 && rootError instanceof Error && rootError.cause; depth += 1) {
+      rootError = rootError.cause;
+    }
+    const diagnostic = rootError instanceof Error ? rootError.message : "Unknown error";
+    const safeDiagnostic = diagnostic
+      .split(/\b(?:params|parameters):/i)[0]
+      .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[email]")
+      .replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, "[id]")
+      .replace(/'[^']*'/g, "'[redacted]'")
+      .slice(0, 300);
+    const databaseError = rootError as Error & { code?: unknown; constraint?: unknown };
+    structuredLog("error", "order_creation_failed", {
+      errorName: rootError instanceof Error ? rootError.name : "UnknownError",
+      errorCode: typeof databaseError.code === "string" ? databaseError.code : undefined,
+      constraint:
+        typeof databaseError.constraint === "string" ? databaseError.constraint : undefined,
+      diagnostic: safeDiagnostic,
+    });
+    return apiError("INTERNAL_ERROR", "Order could not be created. Please try again.");
   }
 }

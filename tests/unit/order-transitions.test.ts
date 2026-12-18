@@ -22,6 +22,12 @@ describe("order status transitions", () => {
     expect(() => transitionOrder("APPROVED", "CANCELLED")).toThrow("INVALID_STATE");
   });
 
+  it("allows warehouse completion and reversal after approval", () => {
+    expect(transitionOrder("APPROVED", "COMPLETED")).toBe("COMPLETED");
+    expect(transitionOrder("COMPLETED", "APPROVED")).toBe("APPROVED");
+    expect(canTransitionOrder("COMPLETED", "REJECTED")).toBe(false);
+  });
+
   it("appends a status record only after a valid transition", () => {
     const append = vi.fn((previousStatus: string, newStatus: string) => ({
       previousStatus,
