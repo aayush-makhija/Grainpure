@@ -19,6 +19,12 @@ export function recalculatePendingQuantity(
   return pending.toFixed(3);
 }
 
+export function isOrderFullyDispatched(pendingQuantities: Array<string | number>) {
+  return (
+    pendingQuantities.length > 0 && pendingQuantities.every((quantity) => Number(quantity) === 0)
+  );
+}
+
 export function compareAndReservePending(pendingQuantity: string | number, quantity: number) {
   const pending = Number(pendingQuantity);
   if (!Number.isSafeInteger(pending) || pending < 0) throw new Error("DISPATCH_BALANCE_INVALID");

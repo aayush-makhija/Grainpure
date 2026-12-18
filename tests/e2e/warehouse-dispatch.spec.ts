@@ -52,7 +52,9 @@ test("warehouse partially dispatches, completes, and reverses an approved order"
   await signIn(page, "admin");
   await page.goto(`/admin/orders/${orderId}`);
   await page.getByRole("button", { name: "Approve order" }).click();
-  await expect(page.getByRole("heading", { name: "Order approved" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Approved · waiting for dispatch" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await signIn(page, "supervisor");

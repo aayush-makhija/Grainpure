@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import dotenv from "dotenv";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/src/db";
@@ -17,6 +17,8 @@ import {
 } from "@/src/db/schema";
 import { createDispatch } from "@/src/features/dispatches/dispatch-service";
 import { reverseDispatch } from "@/src/features/dispatches/reversal-service";
+import { approveOrder } from "@/src/features/orders/review-service";
+import { submitDraftOrder } from "@/src/features/orders/order-service";
 
 dotenv.config({ path: ".env.local" });
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -25,6 +27,7 @@ if (testDatabaseUrl) process.env.DATABASE_URL = testDatabaseUrl;
 describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () => {
   const suffix = crypto.randomUUID();
   let supervisorUserId = "";
+  let adminUserId = "";
   let brokerUserId = "";
   let brokerId = "";
   let customerId = "";
@@ -47,9 +50,11 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
       for (const id of ids) await db.delete(dispatchItems).where(eq(dispatchItems.dispatchId, id));
       await db.delete(dispatches).where(eq(dispatches.orderId, orderId));
     }
-    await db.delete(orderStatusHistory).where(eq(orderStatusHistory.orderId, orderId));
-    await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
-    await db.delete(orders).where(eq(orders.id, orderId));
+    await db.transaction(async (tx) => {
+      await tx.delete(orderStatusHistory).where(eq(orderStatusHistory.orderId, orderId));
+      await tx.execute(sql`select set_config('grainpure.allow_order_replacement', 'on', true)`);
+      await tx.delete(orders).where(eq(orders.id, orderId));
+    });
     if (customerId) await db.delete(customers).where(eq(customers.id, customerId));
     if (brokerId) await db.delete(brokers).where(eq(brokers.id, brokerId));
     if (brokerUserId) await db.delete(users).where(eq(users.id, brokerUserId));
@@ -60,6 +65,7 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
         .where(eq(warehouseSupervisors.userId, supervisorUserId));
       await db.delete(users).where(eq(users.id, supervisorUserId));
     }
+    if (adminUserId) await db.delete(users).where(eq(users.id, adminUserId));
   });
 
   it("serializes competing final-quantity dispatches and restores pending on reversal", async () => {
@@ -73,6 +79,11 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
       .returning();
     supervisorUserId = supervisor.id;
     await db.insert(warehouseSupervisors).values({ userId: supervisor.id });
+    const [admin] = await db
+      .insert(users)
+      .values({ name: "Dispatch admin", email: `admin-${suffix}@example.test`, role: "ADMIN" })
+      .returning();
+    adminUserId = admin.id;
     const [brokerUser] = await db
       .insert(users)
       .values({
@@ -96,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
     productId = product.id;
     const [order] = await db
       .insert(orders)
-      .values({ brokerId: broker.id, customerId: customer.id, status: "APPROVED" })
+      .values({ brokerId: broker.id, customerId: customer.id, status: "DRAFT" })
       .returning();
     orderId = order.id;
     const [orderItem] = await db
@@ -113,6 +124,10 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
       })
       .returning();
     orderItemId = orderItem.id;
+
+    const submittedOrder = await submitDraftOrder(order.id, broker.id, order.reviewRevision);
+    if (!submittedOrder) throw new Error("Test order could not be submitted");
+    await approveOrder(order.id, adminUserId, submittedOrder.reviewRevision);
 
     const attempts = await Promise.allSettled(
       [1, 2].map(() =>

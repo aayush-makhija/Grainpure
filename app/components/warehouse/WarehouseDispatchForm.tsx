@@ -44,6 +44,7 @@ export function WarehouseDispatchForm({
         setMessage(body.error?.message ?? "Dispatch could not be submitted");
         return;
       }
+      setValues({});
       setMessage("Dispatch recorded successfully");
       router.refresh();
     } catch {

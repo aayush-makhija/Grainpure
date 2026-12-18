@@ -15,7 +15,7 @@ import {
 } from "@/src/db/schema";
 import type { OrderStatus } from "@/src/db/schema/orders";
 import { recordDispatchAudit } from "./audit";
-import { compareAndReservePending } from "./dispatch-balances";
+import { compareAndReservePending, isOrderFullyDispatched } from "./dispatch-balances";
 import { createDispatchNumber } from "./dispatch-record";
 import { validateDispatchItems } from "./dispatch-validation";
 
@@ -133,8 +133,7 @@ export async function createDispatch(input: {
         .select({ pendingQuantity: orderItems.pendingQuantity })
         .from(orderItems)
         .where(eq(orderItems.orderId, input.orderId));
-      const completed =
-        remaining.length > 0 && remaining.every((item) => Number(item.pendingQuantity) === 0);
+      const completed = isOrderFullyDispatched(remaining.map((item) => item.pendingQuantity));
       if (completed) {
         const [changedOrder] = await tx
           .update(orders)
