@@ -1,6 +1,8 @@
 import { AppShell } from "@/app/components/layout/AppShell";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
+import { getWarehouseDashboardData } from "@/src/features/dashboards/warehouse-dashboard";
+import { OrderSearch } from "@/app/components/data/OrderSearch";
 
 export default async function WarehousePage() {
   const session = await auth();
@@ -8,6 +10,7 @@ export default async function WarehousePage() {
   if (session.user.role !== "WAREHOUSE_SUPERVISOR")
     redirect(session.user.role === "ADMIN" ? "/admin" : "/broker");
   const name = session.user.name ?? "Supervisor";
+  const data = await getWarehouseDashboardData();
   return (
     <AppShell
       title="Warehouse dashboard"
@@ -24,7 +27,14 @@ export default async function WarehousePage() {
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          {["Approved", "Partial", "Completed"].map((label, index) => (
+          {(
+            [
+              ["Approved", "APPROVED"],
+              ["Partial", "PARTIAL"],
+              ["Pending", "PENDING"],
+              ["Completed", "COMPLETED"],
+            ] as const
+          ).map(([label, status], index) => (
             <article
               key={label}
               className={`rounded-2xl border p-5 shadow-[0_14px_38px_-28px_rgba(92,54,28,0.55)] ${
@@ -38,11 +48,24 @@ export default async function WarehousePage() {
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#81796d]">
                 {label}
               </p>
-              <p className="mt-3 text-3xl font-bold">—</p>
-              <p className="mt-1 text-sm text-[#81796d]">Dispatch records</p>
+              <p className="mt-3 text-3xl font-bold">{data.counts[status] ?? 0}</p>
+              <p className="mt-1 text-sm text-[#81796d]">Orders</p>
             </article>
           ))}
         </div>
+        <OrderSearch role="WAREHOUSE_SUPERVISOR" />
+        <section className="rounded-2xl border border-[#dce5df] bg-white p-5">
+          <h3 className="font-bold">Recent dispatches</h3>
+          {data.recentDispatches.length ? (
+            data.recentDispatches.map((item) => (
+              <p key={item.id} className="mt-2 text-sm text-[#65736b]">
+                {item.dispatchNumber} · {item.kind} · {item.dispatchedAt.toLocaleString()}
+              </p>
+            ))
+          ) : (
+            <p className="mt-2 text-sm text-[#65736b]">No dispatch activity yet.</p>
+          )}
+        </section>
       </section>
     </AppShell>
   );

@@ -1,6 +1,8 @@
 import { AppShell } from "@/app/components/layout/AppShell";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
+import { getBrokerDashboardData } from "@/src/features/dashboards/broker-dashboard";
+import { OrderSearch } from "@/app/components/data/OrderSearch";
 
 export default async function BrokerPage() {
   const session = await auth();
@@ -8,6 +10,7 @@ export default async function BrokerPage() {
   if (session.user.role !== "BROKER")
     redirect(session.user.role === "ADMIN" ? "/admin" : "/warehouse");
   const name = session.user.name ?? "Broker";
+  const data = await getBrokerDashboardData(session.user.id!);
   return (
     <AppShell
       title="Broker dashboard"
@@ -28,7 +31,11 @@ export default async function BrokerPage() {
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          {["Drafts", "Submitted", "Approved"].map((label, index) => (
+          {[
+            ["Drafts", "DRAFT"],
+            ["Submitted", "PENDING_APPROVAL"],
+            ["Approved", "APPROVED"],
+          ].map(([label, status], index) => (
             <article
               key={label}
               className={`rounded-2xl border p-5 shadow-[0_14px_38px_-28px_rgba(92,54,28,0.55)] ${
@@ -42,11 +49,12 @@ export default async function BrokerPage() {
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#81796d]">
                 {label}
               </p>
-              <p className="mt-3 text-3xl font-bold">—</p>
+              <p className="mt-3 text-3xl font-bold">{data.counts[status] ?? 0}</p>
               <p className="mt-1 text-sm text-[#81796d]">Current orders</p>
             </article>
           ))}
         </div>
+        <OrderSearch role="BROKER" />
       </section>
     </AppShell>
   );

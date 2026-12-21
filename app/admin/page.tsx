@@ -1,7 +1,8 @@
 import { AppShell } from "@/app/components/layout/AppShell";
-import Link from "next/link";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
+import { getAdminDashboardData } from "@/src/features/dashboards/admin-dashboard";
+import { OrderSearch } from "@/app/components/data/OrderSearch";
 
 export default async function AdminPage() {
   const session = await auth();
@@ -10,6 +11,7 @@ export default async function AdminPage() {
     redirect(`/${session.user.role === "BROKER" ? "broker" : "warehouse"}`);
 
   const name = session.user.name ?? "Admin";
+  const data = await getAdminDashboardData();
   return (
     <AppShell
       title="Admin dashboard"
@@ -55,13 +57,36 @@ export default async function AdminPage() {
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-[#81796d]">
                 {item.label}
               </p>
-              {item.label === "Orders" ? (
-                <Link href="/admin/orders" className="mt-2 inline-block text-xl font-bold text-[#28231f] underline decoration-[#a86b38]/40 underline-offset-4">Review queue</Link>
-              ) : <p className="mt-2 text-xl font-bold text-[#28231f]">—</p>}
+              <p className="mt-2 text-xl font-bold text-[#28231f]">
+                {item.label === "Orders" ? (data.counts.PENDING_APPROVAL ?? 0) : "Manage"}
+              </p>
               <p className="mt-1 text-sm text-[#81796d]">{item.detail}</p>
             </article>
           ))}
         </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {["DRAFT", "PENDING_APPROVAL", "APPROVED", "COMPLETED"].map((status) => (
+            <article key={status} className="rounded-xl border border-[#dce5df] bg-white p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#65736b]">
+                {status.replaceAll("_", " ")}
+              </p>
+              <p className="mt-2 text-2xl font-bold">{data.counts[status] ?? 0}</p>
+            </article>
+          ))}
+        </div>
+        <OrderSearch role="ADMIN" />
+        <section className="rounded-2xl border border-[#dce5df] bg-white p-5">
+          <h3 className="font-bold">Recent dispatches</h3>
+          {data.recentDispatches.length ? (
+            data.recentDispatches.map((item) => (
+              <p key={item.id} className="mt-2 text-sm text-[#65736b]">
+                {item.dispatchNumber} · {item.kind} · {item.dispatchedAt.toLocaleString()}
+              </p>
+            ))
+          ) : (
+            <p className="mt-2 text-sm text-[#65736b]">No dispatch activity yet.</p>
+          )}
+        </section>
       </section>
     </AppShell>
   );
