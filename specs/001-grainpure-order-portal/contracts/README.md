@@ -75,7 +75,7 @@ Requests use cursor or offset pagination and support sorting and filters for ord
 ```json
 {
   "error": {
-    "code": "VALIDATION_ERROR | PERMISSION_DENIED | CONFLICT | NOT_FOUND | INVALID_STATE",
+    "code": "VALIDATION_ERROR | PERMISSION_DENIED | CONFLICT | NOT_FOUND | INVALID_STATE | INTERNAL_ERROR",
     "message": "Actionable safe message",
     "fieldErrors": {}
   }

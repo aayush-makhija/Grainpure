@@ -32,8 +32,8 @@ export function OrderReviewActions({
       if (!response.ok) throw new Error(result.error?.message ?? "Could not save the decision.");
       setMessage(
         action === "approve"
-          ? "Order approved and released for warehouse dispatch."
-          : "Order rejected. The reason is saved in its history.",
+          ? "Order approved and sent to the Warehouse for dispatch."
+          : "Order returned to the Broker. Your message is saved in its history.",
       );
       router.refresh();
     } catch (error) {
@@ -48,9 +48,13 @@ export function OrderReviewActions({
       aria-label="Review decision"
       className="rounded-2xl border border-[#dce5df] bg-white p-5"
     >
-      <h2 className="text-lg font-bold">Review decision</h2>
+      <h2 className="text-lg font-bold">Choose what happens next</h2>
+      <p className="mt-1 text-sm leading-6 text-[#65736b]">
+        Approve the order to send it to the Warehouse. If the Broker needs to change anything,
+        return it with a message explaining what to fix.
+      </p>
       <label className="mt-4 block text-sm font-semibold" htmlFor="rejection-reason">
-        Rejection reason
+        Message to the Broker (required when returning the order)
       </label>
       <textarea
         id="rejection-reason"
@@ -59,7 +63,7 @@ export function OrderReviewActions({
         rows={3}
         maxLength={1000}
         className="mt-2 w-full border p-3"
-        placeholder="Explain what needs correction"
+        placeholder="Explain what needs to be corrected"
       />
       {message && (
         <p role="alert" className="mt-2 text-sm text-[#b43b3b]">
@@ -81,7 +85,7 @@ export function OrderReviewActions({
           onClick={() => decide("reject")}
           className="rounded-lg border border-[#b43b3b] px-4 py-2 font-semibold text-[#9c3030] disabled:opacity-50"
         >
-          Reject order
+          Return to Broker
         </button>
       </div>
     </section>

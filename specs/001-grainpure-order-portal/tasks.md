@@ -160,23 +160,23 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 ### Tests for User Story 4
 
-- [ ] T069 [P] [US4] Write positive, zero, negative, mismatched-unit, and overbalance dispatch validation unit tests in `tests/unit/dispatch-validation.test.ts`.
-- [ ] T070 [P] [US4] Write concurrent last-quantity dispatch integration tests in `tests/integration/dispatch-concurrency.test.ts`.
-- [ ] T071 [P] [US4] Write reversal and pending-recalculation integration tests in `tests/integration/dispatch-reversal.test.ts`.
-- [ ] T072 [P] [US4] Write Warehouse partial-dispatch end-to-end tests in `tests/e2e/warehouse-dispatch.spec.ts`.
+- [X] T069 [P] [US4] Write positive, zero, negative, mismatched-unit, and overbalance dispatch validation unit tests in `tests/unit/dispatch-validation.test.ts`.
+- [X] T070 [P] [US4] Write concurrent last-quantity dispatch integration tests in `tests/integration/dispatch-concurrency.test.ts`.
+- [X] T071 [P] [US4] Write reversal and pending-recalculation integration tests in `tests/integration/dispatch-reversal.test.ts`.
+- [X] T072 [P] [US4] Write Warehouse partial-dispatch end-to-end tests in `tests/e2e/warehouse-dispatch.spec.ts`.
 
 ### Implementation for User Story 4
 
-- [ ] T073 [P] [US4] Implement dispatch balance and controlled-unit validation in `src/features/dispatches/dispatch-validation.ts`.
-- [ ] T074 [US4] Implement transaction-safe row locking and compare-and-reserve dispatch mutation in `src/features/dispatches/dispatch-service.ts`.
-- [ ] T075 [US4] Implement separate dispatch items, unique dispatch numbers, and append-only records in `src/features/dispatches/dispatch-record.ts`.
-- [ ] T076 [US4] Implement dispatched/pending quantity recalculation and automatic Completed status in `src/features/dispatches/dispatch-balances.ts`.
-- [ ] T077 [US4] Implement authorized reversal entries and atomic pending restoration in `src/features/dispatches/reversal-service.ts`.
-- [ ] T078 [US4] Implement Warehouse dispatch and reversal route handlers in `app/api/warehouse/orders/[id]/dispatches/route.ts` and `app/api/warehouse/dispatches/[id]/reversal/route.ts`.
-- [ ] T079 [P] [US4] Implement the Admin dispatch reversal route in `app/api/admin/dispatches/[id]/reversal/route.ts`.
-- [ ] T080 [P] [US4] Build the approved-order dispatch form and pending-balance UI in `app/warehouse/orders/[id]/dispatch/page.tsx`.
-- [ ] T081 [P] [US4] Build dispatch and reversal history UI in `app/warehouse/dispatches/page.tsx` and `app/warehouse/orders/[id]/history/page.tsx`.
-- [ ] T082 [US4] Add dispatch, completion, conflict, and reversal audit events in `src/features/dispatches/audit.ts`.
+- [X] T073 [P] [US4] Implement dispatch balance and controlled-unit validation in `src/features/dispatches/dispatch-validation.ts`.
+- [X] T074 [US4] Implement transaction-safe row locking and compare-and-reserve dispatch mutation in `src/features/dispatches/dispatch-service.ts`.
+- [X] T075 [US4] Implement separate dispatch items, unique dispatch numbers, and append-only records in `src/features/dispatches/dispatch-record.ts`.
+- [X] T076 [US4] Implement dispatched/pending quantity recalculation and automatic Completed status in `src/features/dispatches/dispatch-balances.ts`.
+- [X] T077 [US4] Implement authorized reversal entries and atomic pending restoration in `src/features/dispatches/reversal-service.ts`.
+- [X] T078 [US4] Implement Warehouse dispatch and reversal route handlers in `app/api/warehouse/orders/[id]/dispatches/route.ts` and `app/api/warehouse/dispatches/[id]/reversal/route.ts`.
+- [X] T079 [P] [US4] Implement the Admin dispatch reversal route in `app/api/admin/dispatches/[id]/reversal/route.ts`.
+- [X] T080 [P] [US4] Build the approved-order dispatch form and pending-balance UI in `app/warehouse/orders/[id]/dispatch/page.tsx`.
+- [X] T081 [P] [US4] Build dispatch and reversal history UI in `app/warehouse/dispatches/page.tsx` and `app/warehouse/orders/[id]/history/page.tsx`.
+- [X] T082 [US4] Add dispatch, completion, conflict, and reversal audit events in `src/features/dispatches/audit.ts`.
 
 **Checkpoint**: At this point, User Story 4 is fully functional and testable independently.
 
