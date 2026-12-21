@@ -27,10 +27,14 @@ export default async function AdminUsersPage() {
         <h2 className="mt-1 text-3xl font-bold tracking-tight">Accounts and invitations</h2>
       </div>
       <div className="grid gap-8">
-        <section aria-label="Managed accounts">
+        <section id="managed-accounts" aria-label="Managed accounts" className="scroll-mt-32">
           <UserManager />
         </section>
-        <section aria-label="Invitations" className="border-t border-[#b7773e]/15 pt-8">
+        <section
+          id="invitations"
+          aria-label="Invitations"
+          className="scroll-mt-32 border-t border-[#b7773e]/15 pt-8"
+        >
           <InvitationManager />
         </section>
       </div>

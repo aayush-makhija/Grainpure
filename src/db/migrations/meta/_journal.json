@@ -50,6 +50,13 @@
       "when": 1797416200000,
       "tag": "0006_replacement_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797622763213,
+      "tag": "0007_warehouse_completion_transitions",
+      "breakpoints": true
     }
   ]
 }

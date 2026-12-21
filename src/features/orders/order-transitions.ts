@@ -3,10 +3,10 @@ import type { OrderStatus } from "@/src/db/schema/orders";
 const transitions: Record<OrderStatus, readonly OrderStatus[]> = {
   DRAFT: ["PENDING_APPROVAL"],
   PENDING_APPROVAL: ["APPROVED", "REJECTED", "CANCELLED"],
-  APPROVED: [],
+  APPROVED: ["COMPLETED"],
   REJECTED: ["PENDING_APPROVAL"],
   CANCELLED: [],
-  COMPLETED: [],
+  COMPLETED: ["APPROVED"],
 };
 
 export function canTransitionOrder(from: OrderStatus, to: OrderStatus) {

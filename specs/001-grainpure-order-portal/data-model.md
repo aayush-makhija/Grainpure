@@ -48,6 +48,8 @@ Status transitions:
 
 - `DRAFT -> PENDING_APPROVAL -> APPROVED | REJECTED | CANCELLED`
 - `REJECTED -> PENDING_APPROVAL`
+- `APPROVED -> COMPLETED` when all ordered quantities are dispatched
+- `COMPLETED -> APPROVED` when an authorized dispatch reversal restores pending quantity
 - No direct `DRAFT -> APPROVED`
 
 ## OrderItem
@@ -68,7 +70,7 @@ Validation: order, dispatched, and pending quantities are whole numbers; order a
 
 - `id`, `dispatchId`, `orderItemId`, `quantity`
 
-For reversals, quantity is stored as an audit-preserving negative or reversal reference depending on schema choice. Ordinary users cannot permanently delete dispatch records.
+Reversal items retain the affected quantities and link to the original dispatch through a reversal reference. Ordinary users cannot permanently delete dispatch records.
 
 ## Invitation
 
