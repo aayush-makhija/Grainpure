@@ -9,7 +9,7 @@ export default async function WarehouseDispatchesPage() {
   if (!session?.user?.active) redirect("/");
   if (session.user.role !== "WAREHOUSE_SUPERVISOR")
     redirect(session.user.role === "ADMIN" ? "/admin" : "/broker");
-  const dispatches = await listWarehouseDispatches();
+  const dispatches = await listWarehouseDispatches(session.user.id);
 
   return (
     <AppShell
@@ -53,10 +53,16 @@ export default async function WarehouseDispatchesPage() {
               <p className="mt-2 text-xs text-[#65736b]">
                 {dispatch.dispatchedAt.toLocaleString()}
               </p>
-              <DispatchReversalForm
-                dispatchId={dispatch.id}
-                disabled={dispatch.kind !== "DISPATCH" || Boolean(dispatch.reversalId)}
-              />
+              {dispatch.kind === "DISPATCH" && !dispatch.reversalId && !dispatch.canReverse ? (
+                <p className="mt-3 text-sm text-[#65736b]">
+                  Only the supervisor who recorded this dispatch can reverse it.
+                </p>
+              ) : (
+                <DispatchReversalForm
+                  dispatchId={dispatch.id}
+                  disabled={dispatch.kind !== "DISPATCH" || Boolean(dispatch.reversalId)}
+                />
+              )}
             </article>
           ))
         )}

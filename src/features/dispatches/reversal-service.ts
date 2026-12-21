@@ -23,6 +23,7 @@ export async function reverseDispatch(input: {
   if (reason.length < 3 || reason.length > 500) throw new Error("REVERSAL_REASON_INVALID");
 
   return db.transaction(async (tx) => {
+    let actingSupervisorId: string | undefined;
     if (input.actorRole === "WAREHOUSE_SUPERVISOR") {
       const [supervisor] = await tx
         .select({ id: warehouseSupervisors.id })
@@ -35,6 +36,7 @@ export async function reverseDispatch(input: {
         )
         .limit(1);
       if (!supervisor) throw new Error("PERMISSION_DENIED");
+      actingSupervisorId = supervisor.id;
     }
 
     // Read the parent key, then use the same order -> dispatch -> item lock order as dispatch writes.
@@ -62,6 +64,8 @@ export async function reverseDispatch(input: {
       .for("update");
     if (!original) return null;
     if (original.kind !== "DISPATCH") throw new Error("INVALID_STATE");
+    if (actingSupervisorId && original.supervisorId !== actingSupervisorId)
+      throw new Error("PERMISSION_DENIED");
 
     const [existing] = await tx
       .select({ id: reversalReferences.id })

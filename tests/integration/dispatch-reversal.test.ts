@@ -27,6 +27,7 @@ if (testDatabaseUrl) process.env.DATABASE_URL = testDatabaseUrl;
 describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () => {
   const suffix = crypto.randomUUID();
   let supervisorUserId = "";
+  let otherSupervisorUserId = "";
   let adminUserId = "";
   let brokerUserId = "";
   let brokerId = "";
@@ -65,6 +66,12 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
         .where(eq(warehouseSupervisors.userId, supervisorUserId));
       await db.delete(users).where(eq(users.id, supervisorUserId));
     }
+    if (otherSupervisorUserId) {
+      await db
+        .delete(warehouseSupervisors)
+        .where(eq(warehouseSupervisors.userId, otherSupervisorUserId));
+      await db.delete(users).where(eq(users.id, otherSupervisorUserId));
+    }
     if (adminUserId) await db.delete(users).where(eq(users.id, adminUserId));
   });
 
@@ -79,6 +86,16 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
       .returning();
     supervisorUserId = supervisor.id;
     await db.insert(warehouseSupervisors).values({ userId: supervisor.id });
+    const [otherSupervisor] = await db
+      .insert(users)
+      .values({
+        name: "Other dispatch supervisor",
+        email: `other-supervisor-${suffix}@example.test`,
+        role: "WAREHOUSE_SUPERVISOR",
+      })
+      .returning();
+    otherSupervisorUserId = otherSupervisor.id;
+    await db.insert(warehouseSupervisors).values({ userId: otherSupervisor.id });
     const [admin] = await db
       .insert(users)
       .values({ name: "Dispatch admin", email: `admin-${suffix}@example.test`, role: "ADMIN" })
@@ -145,6 +162,15 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
     const dispatch = succeeded[0];
     if (dispatch.status !== "fulfilled" || !dispatch.value)
       throw new Error("Dispatch was not recorded");
+
+    await expect(
+      reverseDispatch({
+        dispatchId: dispatch.value.id,
+        actorId: otherSupervisor.id,
+        actorRole: "WAREHOUSE_SUPERVISOR",
+        reason: "Attempt unauthorized correction",
+      }),
+    ).rejects.toThrow("PERMISSION_DENIED");
 
     const [completedOrderItem] = await db
       .select()

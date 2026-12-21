@@ -178,7 +178,7 @@ export async function createDispatch(input: {
   }
 }
 
-export async function listWarehouseDispatches() {
+export async function listWarehouseDispatches(actorUserId: string) {
   return db
     .select({
       id: dispatches.id,
@@ -190,9 +190,11 @@ export async function listWarehouseDispatches() {
       orderId: dispatches.orderId,
       orderNumber: orders.orderNumber,
       reversalId: reversalReferences.dispatchId,
+      canReverse: eq(warehouseSupervisors.userId, actorUserId),
     })
     .from(dispatches)
     .innerJoin(orders, eq(dispatches.orderId, orders.id))
+    .innerJoin(warehouseSupervisors, eq(dispatches.supervisorId, warehouseSupervisors.id))
     .leftJoin(reversalReferences, eq(reversalReferences.reversedDispatchId, dispatches.id))
     .orderBy(desc(dispatches.dispatchedAt));
 }
