@@ -2,6 +2,7 @@ import { AppShell } from "@/app/components/layout/AppShell";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
 import { BrokerOrderList } from "@/app/components/orders/BrokerOrderList";
+import { OrderSearch } from "@/app/components/data/OrderSearch";
 
 export default async function BrokerOrdersPage() {
   const session = await auth();
@@ -19,7 +20,10 @@ export default async function BrokerOrdersPage() {
         { href: "/broker/orders", label: "Orders" },
       ]}
     >
-      <BrokerOrderList />
+      <div className="space-y-6">
+        <OrderSearch role="BROKER" />
+        <BrokerOrderList />
+      </div>
     </AppShell>
   );
 }

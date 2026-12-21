@@ -3,6 +3,7 @@ import { AppShell } from "@/app/components/layout/AppShell";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
 import { getWarehouseDashboard } from "@/src/features/dispatches/dispatch-service";
+import { OrderSearch } from "@/app/components/data/OrderSearch";
 
 export default async function WarehousePage() {
   const session = await auth();
@@ -77,6 +78,8 @@ export default async function WarehousePage() {
             </Link>
           ))}
         </div>
+
+        <OrderSearch role="WAREHOUSE_SUPERVISOR" />
 
         <section id="work-orders" className="grid gap-4 scroll-mt-40">
           <div className="flex flex-wrap items-end justify-between gap-3">

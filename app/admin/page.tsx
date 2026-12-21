@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { AppShell } from "@/app/components/layout/AppShell";
+import { OrderSearch } from "@/app/components/data/OrderSearch";
 import { auth } from "@/src/auth/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/src/db";
 import { invitations, orders, users } from "@/src/db/schema";
+import { getAdminDashboardData } from "@/src/features/dashboards/admin-dashboard";
 
 export default async function AdminPage() {
   const session = await auth();
@@ -12,13 +14,9 @@ export default async function AdminPage() {
   if (session.user.role !== "ADMIN")
     redirect("/" + (session.user.role === "BROKER" ? "broker" : "warehouse"));
 
-  const [accountGroups, pendingInvitationRows, pendingOrderRows] = await Promise.all([
+  const [accountGroups, pendingInvitationRows, dashboard] = await Promise.all([
     db
-      .select({
-        role: users.role,
-        active: users.active,
-        total: count(),
-      })
+      .select({ role: users.role, active: users.active, total: count() })
       .from(users)
       .where(inArray(users.role, ["BROKER", "WAREHOUSE_SUPERVISOR"]))
       .groupBy(users.role, users.active),
@@ -26,7 +24,7 @@ export default async function AdminPage() {
       .select({ total: count() })
       .from(invitations)
       .where(and(eq(invitations.status, "PENDING"), gt(invitations.expiresAt, new Date()))),
-    db.select({ total: count() }).from(orders).where(eq(orders.status, "PENDING_APPROVAL")),
+    getAdminDashboardData(),
   ]);
 
   const activeAccounts = accountGroups
@@ -40,7 +38,7 @@ export default async function AdminPage() {
       0,
   );
   const activeInvitations = Number(pendingInvitationRows[0]?.total ?? 0);
-  const ordersAwaitingReview = Number(pendingOrderRows[0]?.total ?? 0);
+  const ordersAwaitingReview = dashboard.counts.PENDING_APPROVAL ?? 0;
   const name = session.user.name ?? "Admin";
 
   const cards = [
@@ -106,7 +104,7 @@ export default async function AdminPage() {
               href={card.href}
               className="group rounded-2xl border border-[#b7773e]/15 bg-white p-5 shadow-[0_14px_38px_-28px_rgba(92,54,28,0.55)] transition hover:-translate-y-1 hover:shadow-[0_18px_42px_-24px_rgba(92,54,28,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176b47]"
             >
-              <div className={"h-1.5 w-12 rounded-full " + card.accent} />
+              <div className={`h-1.5 w-12 rounded-full ${card.accent}`} />
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.12em] text-[#81796d]">
                 {card.label}
               </p>
@@ -118,6 +116,30 @@ export default async function AdminPage() {
             </Link>
           ))}
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {["DRAFT", "PENDING_APPROVAL", "APPROVED", "COMPLETED"].map((status) => (
+            <article key={status} className="rounded-xl border border-[#dce5df] bg-white p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#65736b]">
+                {status.replaceAll("_", " ")}
+              </p>
+              <p className="mt-2 text-2xl font-bold">{dashboard.counts[status] ?? 0}</p>
+            </article>
+          ))}
+        </div>
+        <OrderSearch role="ADMIN" />
+        <section className="rounded-2xl border border-[#dce5df] bg-white p-5">
+          <h3 className="font-bold">Recent dispatches</h3>
+          {dashboard.recentDispatches.length ? (
+            dashboard.recentDispatches.map((item) => (
+              <p key={item.id} className="mt-2 text-sm text-[#65736b]">
+                {item.dispatchNumber} · {item.kind} · {item.dispatchedAt.toLocaleString()}
+              </p>
+            ))
+          ) : (
+            <p className="mt-2 text-sm text-[#65736b]">No dispatch activity yet.</p>
+          )}
+        </section>
       </section>
     </AppShell>
   );

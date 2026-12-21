@@ -190,23 +190,23 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 ### Tests for User Story 5
 
-- [ ] T083 [P] [US5] Write role-scoped dashboard query unit tests in `tests/unit/dashboard-queries.test.ts`.
-- [ ] T084 [P] [US5] Write search/filter/pagination integration tests in `tests/integration/search.test.ts`.
-- [ ] T085 [P] [US5] Write cross-role dashboard and data-leak end-to-end tests in `tests/e2e/role-dashboards.spec.ts`.
+- [X] T083 [P] [US5] Write role-scoped dashboard query unit tests in `tests/unit/dashboard-queries.test.ts`.
+- [X] T084 [P] [US5] Write search/filter/pagination integration tests in `tests/integration/search.test.ts`.
+- [X] T085 [P] [US5] Write cross-role dashboard and data-leak end-to-end tests in `tests/e2e/role-dashboards.spec.ts`.
 
 ### Implementation for User Story 5
 
-- [ ] T086 [P] [US5] Implement indexed status, identity, Broker, customer, product, and date search queries in `src/features/orders/order-queries.ts`.
-- [ ] T087 [P] [US5] Implement cursor/offset pagination and sorting helpers in `src/lib/pagination.ts`.
-- [ ] T088 [P] [US5] Implement Admin dashboard aggregates and recent order/dispatch queries in `src/features/dashboards/admin-dashboard.ts`.
-- [ ] T089 [US5] Implement Broker dashboard and status-only detail projections in `src/features/dashboards/broker-dashboard.ts`.
-- [ ] T090 [P] [US5] Implement Warehouse approved, partial, pending, and recent-dispatch queries in `src/features/dashboards/warehouse-dashboard.ts`.
-- [ ] T091 [US5] Implement role-protected dashboard route handlers in `app/api/admin/dashboard/route.ts`, `app/api/broker/dashboard/route.ts`, and `app/api/warehouse/dashboard/route.ts`.
-- [ ] T092 [US5] Implement shared role-aware search route handling in `app/api/orders/search/route.ts`.
-- [ ] T093 [P] [US5] Build the responsive Admin dashboard in `app/admin/page.tsx`.
-- [ ] T094 [P] [US5] Build the Broker status-only dashboard and order history UI in `app/broker/page.tsx` and `app/broker/orders/page.tsx`.
-- [ ] T095 [P] [US5] Build the Warehouse approved/partial-work dashboard in `app/warehouse/page.tsx`.
-- [ ] T096 [P] [US5] Build reusable search, filter, sort, and pagination controls in `app/components/data/`.
+- [X] T086 [P] [US5] Implement indexed status, identity, Broker, customer, product, and date search queries in `src/features/orders/order-queries.ts`.
+- [X] T087 [P] [US5] Implement cursor/offset pagination and sorting helpers in `src/lib/pagination.ts`.
+- [X] T088 [P] [US5] Implement Admin dashboard aggregates and recent order/dispatch queries in `src/features/dashboards/admin-dashboard.ts`.
+- [X] T089 [US5] Implement Broker dashboard and status-only detail projections in `src/features/dashboards/broker-dashboard.ts`.
+- [X] T090 [P] [US5] Implement Warehouse approved, partial, pending, and recent-dispatch queries in `src/features/dashboards/warehouse-dashboard.ts`.
+- [X] T091 [US5] Implement role-protected dashboard route handlers in `app/api/admin/dashboard/route.ts`, `app/api/broker/dashboard/route.ts`, and `app/api/warehouse/dashboard/route.ts`.
+- [X] T092 [US5] Implement shared role-aware search route handling in `app/api/orders/search/route.ts`.
+- [X] T093 [P] [US5] Build the responsive Admin dashboard in `app/admin/page.tsx`.
+- [X] T094 [P] [US5] Build the Broker status-only dashboard and order history UI in `app/broker/page.tsx` and `app/broker/orders/page.tsx`.
+- [X] T095 [P] [US5] Build the Warehouse approved/partial-work dashboard in `app/warehouse/page.tsx`.
+- [X] T096 [P] [US5] Build reusable search, filter, sort, and pagination controls in `app/components/data/`.
 
 **Checkpoint**: All user stories are independently functional and role boundaries are validated.
 
