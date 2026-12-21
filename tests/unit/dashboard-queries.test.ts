@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePagination, parseSort } from "@/src/lib/pagination";
+import { getSearchStatusScope } from "@/src/features/orders/order-queries";
 
 describe("role dashboard query helpers", () => {
   it("clamps page sizes and offsets to safe bounds", () => {
@@ -23,5 +24,10 @@ describe("role dashboard query helpers", () => {
     expect(source).toContain('query.role === "BROKER"');
     expect(source).toContain("eq(brokers.userId, query.userId)");
     expect(source).toContain('query.role === "BROKER" ? {} : { brokerName: users.name }');
+  });
+  it("limits warehouse order search to orders that have been approved regardless of requested status", () => {
+    expect(getSearchStatusScope("WAREHOUSE_SUPERVISOR")).toEqual(["APPROVED", "COMPLETED"]);
+    expect(getSearchStatusScope("ADMIN")).toBeUndefined();
+    expect(getSearchStatusScope("BROKER")).toBeUndefined();
   });
 });

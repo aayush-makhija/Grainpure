@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, lte, or, SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, SQL } from "drizzle-orm";
 import { db } from "@/src/db";
 import { brokers, customers, orderItems, orders, products, users } from "@/src/db/schema";
 import { parsePagination, parseSort } from "@/src/lib/pagination";
@@ -25,10 +25,16 @@ const sortKeys = [
   "broker",
 ] as const;
 
+export function getSearchStatusScope(role: OrderSearchQuery["role"]) {
+  return role === "WAREHOUSE_SUPERVISOR" ? (["APPROVED", "COMPLETED"] as const) : undefined;
+}
+
 export async function searchOrders(query: OrderSearchQuery) {
   const conditions: SQL[] = [];
   if (query.role === "BROKER")
     conditions.push(eq(brokers.userId, query.userId), eq(brokers.active, true));
+  const roleStatusScope = getSearchStatusScope(query.role);
+  if (roleStatusScope) conditions.push(inArray(orders.status, [...roleStatusScope]));
   if (
     query.status &&
     orders.status.enumValues.includes(query.status as (typeof orders.status.enumValues)[number])
