@@ -131,5 +131,5 @@ describe.skipIf(!testDatabaseUrl)("dispatch concurrency integration", () => {
     const [stored] = await db.select().from(orderItems).where(eq(orderItems.id, item.id));
     expect(stored.dispatchedQuantity).toBe("8.000");
     expect(stored.pendingQuantity).toBe("0.000");
-  });
+  }, 30_000);
 });

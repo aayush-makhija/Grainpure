@@ -2,10 +2,30 @@
 
 ## Local setup
 
-1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local` and set `DATABASE_URL`.
+1. Use Node.js 20 or newer and install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local` and configure `DATABASE_URL` and an
+   `AUTH_SECRET` of at least 32 characters. Seed passwords are required only
+   when loading development seed users; set each to a unique password of at
+   least 12 characters.
 3. Apply database migrations with `npm run db:migrate:local`.
-4. Start the app with `npm run dev`.
+4. Optionally seed local data with `npm run db:seed:local`.
+5. Start the app with `npm run dev`.
+
+For production, set environment values in the deployment secret manager and run
+`npm run db:migrate` as a controlled release step. Do not commit `.env.local` or
+real credentials. See [operations and recovery](docs/operations.md) for backup,
+migration, and restore procedures.
+
+Useful database commands:
+
+- `npm run db:generate` creates a migration from schema changes.
+- `npm run db:migrate:local` applies migrations using `.env.local`.
+- `npm run db:studio` opens Drizzle Studio for the configured database.
+
+Before running `npm run test:e2e`, set `TEST_DATABASE_URL` in `.env.local` to a
+separate migrated database with the seeded test accounts. Playwright requires
+this setting and routes its local app server to that database so authenticated
+browser journeys cannot write to the normal `DATABASE_URL` by accident.
 
 ## Existing deployment migration
 

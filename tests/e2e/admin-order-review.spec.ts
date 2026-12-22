@@ -12,6 +12,9 @@ test("Admin approves a submitted order and its Broker cannot edit it", async ({ 
     if (!password)
       throw new Error(`Set SEED_${role.toUpperCase()}_PASSWORD to run this order review test.`);
     await page.goto("/");
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(page.getByRole("button", { name: "Hide password" })).toBeVisible();
+    await page.getByRole("button", { name: "Hide password" }).click();
     await page.getByLabel("Email address").fill(email ?? `${role}@grainpure.local`);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
@@ -44,14 +47,16 @@ test("Admin approves a submitted order and its Broker cannot edit it", async ({ 
   await expect(page).toHaveURL(/\/$/);
   await signIn(process.env.SEED_ADMIN_EMAIL, process.env.SEED_ADMIN_PASSWORD, "admin");
   await page.goto("/admin/orders");
-  await expect(
-    page.getByRole("heading", { name: "Order review queue", exact: true }),
-  ).toBeVisible();
-  const queuedOrder = page.getByRole("row").filter({ hasText: orderNumber });
+  await expect(page.getByRole("heading", { name: "Orders", exact: true })).toBeVisible();
+  const queuedOrder = page
+    .getByRole("row")
+    .filter({ has: page.getByText(orderNumber, { exact: true }) });
   await expect(queuedOrder).toBeVisible();
   await queuedOrder.getByRole("link", { name: "Review order" }).click();
   await page.getByRole("button", { name: "Approve order" }).click();
-  await expect(page.getByRole("heading", { name: "Order approved", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Order approved and sent to the Warehouse" }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);

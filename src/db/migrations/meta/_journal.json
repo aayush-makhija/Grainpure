@@ -57,6 +57,13 @@
       "when": 1797622763213,
       "tag": "0007_warehouse_completion_transitions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797623000000,
+      "tag": "0008_shared_lookup_indexes",
+      "breakpoints": true
     }
   ]
 }

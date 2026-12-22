@@ -216,19 +216,19 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 **Purpose**: Finish shared quality, accessibility, recovery, performance, and documentation work.
 
-- [ ] T097 [P] Add database indexes for active accounts, invitation expiry, order status/search, and dispatch lookups in `src/db/migrations/`.
-- [ ] T098 [P] Improve responsive and keyboard-accessible states across all pages in `app/components/` and `app/globals.css`.
-- [ ] T099 [P] Add loading skeletons and empty/error feedback to all dashboards and data tables in `app/components/feedback/`.
-- [ ] T100 [P] Add redaction and sensitive-field exclusions to structured audit output in `src/lib/audit-log.ts`.
-- [ ] T101 [P] Add backup and transaction-safe recovery documentation in `docs/operations.md`.
-- [ ] T102 [P] Document environment setup and database migration/recovery commands in `README.md` and `.env.example`.
-- [ ] T103 [P] Add final unit and integration coverage for shared error and permission behavior in `tests/unit/` and `tests/integration/`.
-- [ ] T104 Run format and lint checks with `npm run format:check` and `npm run lint`.
-- [ ] T105 Run strict type checking and unit tests with `npm run typecheck` and `npm test`.
-- [ ] T106 Run database integration tests and concurrent dispatch checks with `npm run test:integration`.
-- [ ] T107 Run complete Playwright responsive and accessibility journeys with `npm run test:e2e`.
-- [ ] T108 Validate the documented setup and operational workflows in `specs/001-grainpure-order-portal/quickstart.md`.
-- [ ] T109 [P] Verify `public/logo.jpg` branding appears wherever a visible company logo is required.
+- [X] T097 [P] Add database indexes for active accounts, invitation expiry, order status/search, and dispatch lookups in `src/db/migrations/`.
+- [X] T098 [P] Improve responsive and keyboard-accessible states across all pages in `app/components/` and `app/globals.css`.
+- [X] T099 [P] Add loading skeletons and empty/error feedback to all dashboards and data tables in `app/components/feedback/`.
+- [X] T100 [P] Add redaction and sensitive-field exclusions to structured audit output in `src/lib/audit-log.ts`.
+- [X] T101 [P] Add backup and transaction-safe recovery documentation in `docs/operations.md`.
+- [X] T102 [P] Document environment setup and database migration/recovery commands in `README.md` and `.env.example`.
+- [X] T103 [P] Add final unit and integration coverage for shared error and permission behavior in `tests/unit/` and `tests/integration/`.
+- [X] T104 Run format and lint checks with `npm run format:check` and `npm run lint`.
+- [X] T105 Run strict type checking and unit tests with `npm run typecheck` and `npm test`.
+- [X] T106 Run database integration tests and concurrent dispatch checks with `npm run test:integration`.
+- [X] T107 Run complete Playwright responsive and accessibility journeys with `npm run test:e2e`.
+- [X] T108 Validate the documented setup and operational workflows in `specs/001-grainpure-order-portal/quickstart.md`.
+- [X] T109 [P] Verify `public/logo.jpg` branding appears wherever a visible company logo is required.
 
 ---
 

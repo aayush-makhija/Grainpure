@@ -10,6 +10,9 @@ async function signIn(
   const password = process.env[`SEED_${role.toUpperCase()}_PASSWORD`];
   if (!password) throw new Error(`Set SEED_${role.toUpperCase()}_PASSWORD to run this journey.`);
   await page.goto("/");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.getByRole("button", { name: "Hide password" })).toBeVisible();
+  await page.getByRole("button", { name: "Hide password" }).click();
   await page
     .getByLabel("Email address")
     .fill(process.env[`SEED_${role.toUpperCase()}_EMAIL`] ?? `${role}@grainpure.local`);
@@ -66,17 +69,30 @@ test("warehouse partially dispatches, completes, and reverses an approved order"
     page.getByRole("status").filter({ hasText: "Dispatch recorded successfully" }),
   ).toBeVisible();
   await page.getByRole("spinbutton").fill("3");
+  const finalDispatch = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith(`/api/warehouse/orders/${orderId}/dispatches`),
+  );
   await page.getByRole("button", { name: "Record dispatch" }).click();
+  expect((await finalDispatch).ok()).toBe(true);
   await expect(
-    page.getByRole("status").filter({ hasText: "Dispatch recorded successfully" }),
+    page.getByRole("status").filter({ hasText: "This order is fully completed." }),
   ).toBeVisible();
+  await page.waitForLoadState("networkidle");
 
   await page.goto("/warehouse/dispatches");
-  const orderDispatches = page.locator("article").filter({ hasText: orderNumber });
+  const orderDispatches = page
+    .locator("article")
+    .filter({ has: page.getByText(`Order ${orderNumber}`, { exact: true }) });
   await expect(orderDispatches).toHaveCount(2);
   const reversalReason = orderDispatches.first().getByLabel("Reversal reason");
   await reversalReason.fill("Correct the recorded dispatch");
+  const reversalResponse = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().endsWith("/reversal"),
+  );
   await orderDispatches.first().getByRole("button", { name: "Reverse" }).click();
+  expect((await reversalResponse).ok()).toBe(true);
   await expect(
     page.getByRole("status").filter({ hasText: "Reversal recorded successfully" }),
   ).toBeVisible();

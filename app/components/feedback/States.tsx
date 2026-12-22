@@ -2,16 +2,28 @@ type StateProps = { title: string; description?: string };
 
 export function LoadingState({ title = "Loading" }: StateProps) {
   return (
-    <div role="status" className="rounded-xl border border-slate-200 bg-white p-6 text-slate-600">
-      <span className="block h-4 w-32 animate-pulse rounded bg-slate-200" />
+    <div
+      role="status"
+      aria-busy="true"
+      className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 sm:p-6"
+    >
       <span className="sr-only">{title}</span>
+      <div aria-hidden="true" className="space-y-3">
+        <span className="block h-4 w-32 animate-pulse rounded bg-slate-200" />
+        {[0, 1, 2].map((row) => (
+          <span key={row} className="block h-12 animate-pulse rounded bg-slate-100" />
+        ))}
+      </div>
     </div>
   );
 }
 
 export function EmptyState({ title, description }: StateProps) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+    <div
+      role="status"
+      className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center sm:p-8"
+    >
       <h2 className="font-semibold text-slate-900">{title}</h2>
       {description && <p className="mt-2 text-sm text-slate-600">{description}</p>}
     </div>

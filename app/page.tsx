@@ -21,8 +21,8 @@ const features = [
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f6f1e7] text-[#28231f]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_12%,rgba(20,117,67,0.16),transparent_26%),radial-gradient(circle_at_78%_82%,rgba(189,32,39,0.08),transparent_28%),linear-gradient(135deg,rgba(183,119,62,0.06),transparent_55%)]" />
+    <main className="relative min-h-screen overflow-hidden bg-[#f4f7f5] text-[#28231f]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_12%,rgba(20,117,67,0.12),transparent_26%),radial-gradient(circle_at_78%_82%,rgba(189,32,39,0.05),transparent_28%),linear-gradient(135deg,rgba(183,119,62,0.04),transparent_55%)]" />
 
       <div className="relative grid min-h-screen lg:grid-cols-[1.08fr_0.92fr]">
         <section className="hidden flex-col justify-between px-12 py-10 lg:flex xl:px-20 xl:py-14">
@@ -48,7 +48,7 @@ export default function Home() {
               <span className="h-2 w-2 rounded-full bg-[#bd2027] shadow-[0_0_0_4px_rgba(189,32,39,0.10)]" />
               Operational workspace
             </p>
-            <h1 className="max-w-lg text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">
+            <h1 className="max-w-lg text-5xl font-semibold leading-[1.08] tracking-[-0.04em] xl:text-6xl">
               From order to delivery, clearly managed.
             </h1>
             <p className="mt-6 max-w-[500px] text-lg leading-8 text-[#665f55]">
@@ -112,10 +112,12 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-white/90 bg-white/95 p-6 shadow-[0_24px_70px_-24px_rgba(92,54,28,0.32)] backdrop-blur sm:p-9">
+            <div className="rounded-2xl border border-[#dce5df] bg-white/96 p-6 shadow-[0_24px_70px_-36px_rgba(31,44,37,0.45)] backdrop-blur sm:p-9">
               <div>
                 <p className="text-sm font-bold text-[#147543]">Welcome back</p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight">Sign in to your account</h2>
+                <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em]">
+                  Sign in to your account
+                </h2>
                 <p className="mt-3 text-sm leading-6 text-[#81796d]">
                   Continue to your role-specific Grainpure workspace.
                 </p>

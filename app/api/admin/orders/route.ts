@@ -12,19 +12,39 @@ export async function GET(request: Request) {
     const status = query.get("status");
     const requestedLimit = Number(query.get("limit") ?? 100);
     const requestedOffset = Number(query.get("offset") ?? 0);
-    const limit = Number.isSafeInteger(requestedLimit) ? Math.min(100, Math.max(1, requestedLimit)) : 100;
+    const limit = Number.isSafeInteger(requestedLimit)
+      ? Math.min(100, Math.max(1, requestedLimit))
+      : 100;
     const offset = Number.isSafeInteger(requestedOffset) ? Math.max(0, requestedOffset) : 0;
     const clauses = [];
-    if (status && ["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED", "COMPLETED"].includes(status)) {
+    if (
+      status &&
+      ["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED", "COMPLETED"].includes(
+        status,
+      )
+    ) {
       clauses.push(eq(orders.status, status as (typeof orders.status.enumValues)[number]));
     }
     if (search) {
-      clauses.push(or(ilike(orders.orderNumber, `%${search}%`), ilike(customers.name, `%${search}%`), ilike(users.name, `%${search}%`))!);
+      clauses.push(
+        or(
+          ilike(orders.orderNumber, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(users.name, `%${search}%`),
+        )!,
+      );
     }
     const rows = await db
-      .select({ id: orders.id, orderNumber: orders.orderNumber, status: orders.status,
-        totalAmount: orders.totalAmount, submittedAt: orders.submittedAt, createdAt: orders.createdAt,
-        brokerName: users.name, customerName: customers.name })
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        totalAmount: orders.totalAmount,
+        submittedAt: orders.submittedAt,
+        createdAt: orders.createdAt,
+        brokerName: users.name,
+        customerName: customers.name,
+      })
       .from(orders)
       .innerJoin(brokers, eq(orders.brokerId, brokers.id))
       .innerJoin(users, eq(brokers.userId, users.id))
