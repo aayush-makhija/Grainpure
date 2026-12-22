@@ -168,7 +168,9 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
     (editLines.length === 0 ||
       editLines.some(
         (line) =>
-          !line.productId || !Number.isSafeInteger(Number(line.quantity)) || Number(line.quantity) <= 0,
+          !line.productId ||
+          !Number.isSafeInteger(Number(line.quantity)) ||
+          Number(line.quantity) <= 0,
       ) ||
       hasDuplicateEditLines);
   return (

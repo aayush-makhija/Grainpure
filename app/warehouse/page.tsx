@@ -92,7 +92,10 @@ export default async function WarehousePage() {
           </div>
 
           {dashboard.workOrders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#cbd8cf] bg-white p-8 text-center">
+            <div
+              role="status"
+              className="rounded-2xl border border-dashed border-[#cbd8cf] bg-white p-8 text-center"
+            >
               <h3 className="text-lg font-bold">No approved orders waiting</h3>
               <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#65736b]">
                 When an Admin approves a Broker order, it will show up here with a link to enter

@@ -9,3 +9,7 @@ test-results/
 specs/
 package-lock.json
 README.md
+.agents/skills/**
+src/db/migrations/meta/*_snapshot.json
+# Agent skill files are source instructions maintained outside application formatting.
+.agents/skills/**

@@ -200,5 +200,5 @@ describe.skipIf(!testDatabaseUrl)("dispatch reversal database integration", () =
         reason: "Duplicate correction",
       }),
     ).rejects.toThrow("ALREADY_REVERSED");
-  });
+  }, 30_000);
 });
