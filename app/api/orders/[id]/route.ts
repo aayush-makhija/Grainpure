@@ -30,7 +30,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .object({
         customerId: z.uuid().optional(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
+          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive(), unit: z.enum(["KG", "QUINTAL"]).optional() }))
           .min(1)
           .refine(
             (items) => new Set(items.map((item) => item.productId)).size === items.length,

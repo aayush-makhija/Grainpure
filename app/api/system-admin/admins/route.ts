@@ -1,0 +1,7 @@
+import { z } from "zod";
+import { requireSessionRole } from "@/src/auth/guards";
+import { apiError } from "@/src/lib/api-errors";
+import { createAdminAccount, getSystemAdminUsers, setAdminAccountActive } from "@/src/features/users/system-admin-service";
+export async function GET() { try { await requireSessionRole(["SYSTEM_ADMIN"]); return Response.json({ admins: await getSystemAdminUsers() }); } catch { return apiError("PERMISSION_DENIED", "System Admin access is required"); } }
+export async function POST(request: Request) { try { await requireSessionRole(["SYSTEM_ADMIN"]); const parsed = z.object({ name: z.string().trim().min(1).max(120), email: z.email().trim().toLowerCase(), password: z.string().min(12).max(128) }).safeParse(await request.json()); if (!parsed.success) return apiError("VALIDATION_ERROR", "Admin details are invalid"); return Response.json({ admin: await createAdminAccount(parsed.data) }, { status: 201 }); } catch { return apiError("CONFLICT", "Admin account could not be created"); } }
+export async function PATCH(request: Request) { try { await requireSessionRole(["SYSTEM_ADMIN"]); const parsed = z.object({ id: z.uuid(), active: z.boolean() }).safeParse(await request.json()); if (!parsed.success) return apiError("VALIDATION_ERROR", "Admin account update is invalid"); const admin = await setAdminAccountActive(parsed.data.id, parsed.data.active); return admin ? Response.json({ admin }) : apiError("NOT_FOUND", "Admin account was not found"); } catch { return apiError("PERMISSION_DENIED", "System Admin access is required"); } }

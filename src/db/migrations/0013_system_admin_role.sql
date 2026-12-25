@@ -1,0 +1,6 @@
+ALTER TYPE role ADD VALUE IF NOT EXISTS 'SYSTEM_ADMIN';
+DO $$ BEGIN
+  IF (SELECT count(*) FROM users WHERE role = 'SYSTEM_ADMIN') > 1 THEN
+    RAISE EXCEPTION 'Only one SYSTEM_ADMIN is allowed';
+  END IF;
+END $$;

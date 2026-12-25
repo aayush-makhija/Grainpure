@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       .object({
         customerId: z.uuid(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
+          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive(), unit: z.enum(["KG", "QUINTAL"]) }))
           .min(1)
           .refine(
             (items) => new Set(items.map((item) => item.productId)).size === items.length,

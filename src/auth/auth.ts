@@ -61,7 +61,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.sub ?? "";
-        session.user.role = token.role as "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
+        session.user.role = token.role as "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
         session.user.active = token.active === true;
       }
       return session;

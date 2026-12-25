@@ -236,14 +236,14 @@ description: 'Executable task list for the Grainpure Order Portal'
 
 **Purpose**: Close the findings from specification analysis that block baseline functionality or expose core workflow gaps.
 
-- [ ] T110 [P] [US3] Add unit and integration coverage for approved-order replacement preserving original items, dispatch quantities, audit snapshots, identity, timestamp, and reason in `tests/unit/order-replacement.test.ts` and `tests/integration/admin-order-replacement.test.ts`.
-- [ ] T111 [P] [US5] Add benchmark tests proving common dashboards and filtered searches complete within 3 seconds under the documented normal-load fixture in `tests/integration/search-performance.test.ts` and `tests/e2e/performance.spec.ts`.
-- [ ] T112 Add an authentication, authorization, audit, and sensitive-data security review checklist and threat-model verification for protected routes and order APIs in `docs/security-review.md`.
-- [ ] T113 [P] Implement Admin customer and Product catalogue administration services and routes for create, edit, activate, deactivate, and controlled-unit or price management in `src/features/customers/admin-customer-service.ts`, `src/features/products/product-service.ts`, `app/api/admin/customers/`, and `app/api/admin/products/`.
-- [ ] T114 [P] [US3] Build the Admin customer and Product catalogue management UI in `app/admin/customers/page.tsx` and `app/admin/products/page.tsx`.
-- [ ] T115 Implement automated database backup configuration and a documented retention policy with transaction-safe scheduling in `src/db/backup.ts`, `docs/operations.md`, and `package.json`.
-- [ ] T116 Implement a tested database restore procedure that verifies migrated schema, referential integrity, and critical history data in `scripts/restore-database.ts`, `tests/integration/recovery.test.ts`, and `docs/operations.md`.
-- [ ] T117 [P] Add backup, restore, and recovery smoke commands to the documented environment workflow and expose them through package scripts in `package.json`, `.env.example`, and `specs/001-grainpure-order-portal/quickstart.md`.
+- [X] T110 [P] [US3] Add unit and integration coverage for approved-order replacement preserving original items, dispatch quantities, audit snapshots, identity, timestamp, and reason in `tests/unit/order-replacement.test.ts` and `tests/integration/admin-order-replacement.test.ts`.
+- [X] T111 [P] [US5] Add benchmark tests proving common dashboards and filtered searches complete within 3 seconds under the documented normal-load fixture in `tests/integration/search-performance.test.ts` and `tests/e2e/performance.spec.ts`.
+- [X] T112 Add an authentication, authorization, audit, and sensitive-data security review checklist and threat-model verification for protected routes and order APIs in `docs/security-review.md`.
+- [X] T113 [P] Implement Admin customer and Product catalogue administration services and routes for create, edit, activate, deactivate, and controlled-unit or price management in `src/features/customers/admin-customer-service.ts`, `src/features/products/product-service.ts`, `app/api/admin/customers/`, and `app/api/admin/products/`.
+- [X] T114 [P] [US3] Build the Admin customer and Product catalogue management UI in `app/admin/customers/page.tsx` and `app/admin/products/page.tsx`.
+- [X] T115 Implement automated database backup configuration and a documented retention policy with transaction-safe scheduling in `src/db/backup.ts`, `docs/operations.md`, and `package.json`.
+- [X] T116 Implement a tested database restore procedure that verifies migrated schema, referential integrity, and critical history data in `scripts/restore-database.ts`, `tests/integration/recovery.test.ts`, and `docs/operations.md`.
+- [X] T117 [P] Add backup, restore, and recovery smoke commands to the documented environment workflow and expose them through package scripts in `package.json`, `.env.example`, and `specs/001-grainpure-order-portal/quickstart.md`.
 
 ---
 

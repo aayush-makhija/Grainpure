@@ -36,7 +36,7 @@ export function SignInForm() {
     const response = await fetch("/api/auth/session", { cache: "no-store" });
     const session = await response.json();
     const role = session?.user?.role;
-    const destination = role === "ADMIN" ? "/admin" : role === "BROKER" ? "/broker" : "/warehouse";
+    const destination = role === "SYSTEM_ADMIN" ? "/system-admin" : role === "ADMIN" ? "/admin" : role === "BROKER" ? "/broker" : "/warehouse";
     window.location.assign(destination);
   }
 

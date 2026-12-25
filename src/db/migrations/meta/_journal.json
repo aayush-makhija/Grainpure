@@ -64,6 +64,41 @@
       "when": 1797623000000,
       "tag": "0008_shared_lookup_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797950000000,
+      "tag": "0009_product_daily_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797951000000,
+      "tag": "0010_remove_filler_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797952000000,
+      "tag": "0011_delete_filler_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797953000000,
+      "tag": "0012_delete_filler_product_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797954000000,
+      "tag": "0013_system_admin_role",
+      "breakpoints": true
     }
   ]
 }

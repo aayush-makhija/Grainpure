@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
-type Option = { id: string; name: string; unitPrice?: string; unit?: string };
+type Option = { id: string; name: string; unitPrice?: string; unit?: string; dailyPrices?: Array<{ unit: string; unitPrice: string }> };
 
 export function NewOrderForm() {
   const [customers, setCustomers] = useState<Option[]>([]);
   const [products, setProducts] = useState<Option[]>([]);
-  const [lines, setLines] = useState([{ productId: "", quantity: "1" }]);
+  const [lines, setLines] = useState([{ productId: "", quantity: "1", unit: "KG" as "KG" | "QUINTAL" }]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
@@ -50,9 +50,10 @@ export function NewOrderForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerId: form.get("customerId"),
-          items: lines.map((line) => ({
+            items: lines.map((line) => ({
             productId: line.productId,
             quantity: Number(line.quantity),
+              unit: line.unit,
           })),
         }),
       });
@@ -62,7 +63,7 @@ export function NewOrderForm() {
         setSuccess(`Draft created${body.order.orderNumber ? `: ${body.order.orderNumber}` : ""}`);
         setCreatedOrderId(body.order.id);
         formElement.reset();
-        setLines([{ productId: "", quantity: "1" }]);
+        setLines([{ productId: "", quantity: "1", unit: "KG" }]);
       }
     } catch {
       setError("Order could not be created. Check your connection and try again.");
@@ -74,7 +75,8 @@ export function NewOrderForm() {
 
   const total = lines.reduce((sum, line) => {
     const product = products.find((item) => item.id === line.productId);
-    return sum + (product?.unitPrice ? Number(product.unitPrice) * Number(line.quantity || 0) : 0);
+    const price = product?.dailyPrices?.find((item) => item.unit === line.unit)?.unitPrice;
+    return sum + (price ? Number(price) * Number(line.quantity || 0) : 0);
   }, 0);
 
   return (
@@ -162,6 +164,10 @@ export function NewOrderForm() {
                 </select>
               </label>
               <label className="grid min-w-0 gap-1.5 text-sm font-medium text-[#65736b]">
+                Unit
+                <select value={line.unit} onChange={(event) => setLines((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, unit: event.target.value as "KG" | "QUINTAL" } : item))} className="w-full min-w-0 px-3 py-2.5 text-[#1f2c25]"><option value="KG">KG</option><option value="QUINTAL">Quintal</option></select>
+              </label>
+              <label className="grid min-w-0 gap-1.5 text-sm font-medium text-[#65736b]">
                 Quantity
                 <input
                   required
@@ -184,8 +190,9 @@ export function NewOrderForm() {
                 <span className="truncate py-2.5 font-semibold text-[#1f2c25]">
                   {(() => {
                     const product = products.find((item) => item.id === line.productId);
-                    return product
-                      ? `₹${Number(product.unitPrice).toFixed(2)} / ${product.unit}`
+                    const price = product?.dailyPrices?.find((item) => item.unit === line.unit)?.unitPrice;
+                    return price
+                      ? `₹${Number(price).toFixed(2)} / ${line.unit}`
                       : "—";
                   })()}
                 </span>
@@ -195,8 +202,9 @@ export function NewOrderForm() {
                 <span className="truncate py-2.5 font-bold text-[#1f2c25]">
                   {(() => {
                     const product = products.find((item) => item.id === line.productId);
-                    return product
-                      ? `₹${(Number(product.unitPrice) * Number(line.quantity || 0)).toFixed(2)}`
+                    const price = product?.dailyPrices?.find((item) => item.unit === line.unit)?.unitPrice;
+                    return price
+                      ? `₹${(Number(price) * Number(line.quantity || 0)).toFixed(2)}`
                       : "—";
                   })()}
                 </span>
@@ -216,7 +224,7 @@ export function NewOrderForm() {
         </div>
         <button
           type="button"
-          onClick={() => setLines((current) => [...current, { productId: "", quantity: "1" }])}
+          onClick={() => setLines((current) => [...current, { productId: "", quantity: "1", unit: "KG" }])}
           className="mt-3 rounded-md border border-[#176b47]/25 px-3 py-2 text-sm font-bold text-[#176b47] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176b47]"
         >
           + Add product

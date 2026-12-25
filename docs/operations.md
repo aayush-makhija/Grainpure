@@ -36,3 +36,9 @@ reconcile them before reopening writes.
 After recovery, verify login and role boundaries, order status and item totals,
 dispatch pending balances, latest audit events, and the ability to create one
 controlled test transaction.
+# Backup and recovery
+
+Run `npm run db:backup -- backups/grainpure.dump` on the scheduled backup host. Store encrypted dumps for 35 days, with weekly copies retained for 12 weeks. Backups must not be committed to source control.
+
+Restore into an isolated database with `npm run db:restore -- backups/grainpure.dump`, then run `npm run db:migrate` and `npm run test:integration`. The recovery check must confirm migrated schema, foreign-key integrity, order status history, dispatch history, replacement snapshots, and audit events before promotion.
+
