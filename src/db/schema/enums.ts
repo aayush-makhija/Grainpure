@@ -1,6 +1,6 @@
 import { pgEnum } from "drizzle-orm/pg-core";
 
-export const roleEnum = pgEnum("role", ["ADMIN", "BROKER", "WAREHOUSE_SUPERVISOR"]);
+export const roleEnum = pgEnum("role", ["SYSTEM_ADMIN", "ADMIN", "BROKER", "WAREHOUSE_SUPERVISOR"]);
 export const unitEnum = pgEnum("controlled_unit", ["KG", "QUINTAL", "TONNE", "BAG", "PIECE"]);
 export const orderStatusEnum = pgEnum("order_status", [
   "DRAFT",

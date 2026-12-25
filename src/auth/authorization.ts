@@ -1,4 +1,4 @@
-export type Role = "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
+export type Role = "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
 
 export type AuthIdentity = {
   id: string;

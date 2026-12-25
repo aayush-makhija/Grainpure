@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, type DatabaseTransaction } from "@/src/db";
 import { orderItems, orders } from "@/src/db/schema";
 import { getActiveProducts } from "@/src/features/products/product-selection";
+import { getDailyPrice } from "@/src/features/products/daily-price-service";
 import {
   assertOrderTransition,
   assertReviewRevision,
@@ -39,7 +40,7 @@ export function assertBrokerOrderEditable(status: string) {
   if (status === "APPROVED" || status === "COMPLETED") throw new Error("INVALID_STATE");
 }
 
-export type OrderItemInput = { productId: string; quantity: number };
+export type OrderItemInput = { productId: string; quantity: number; unit?: "KG" | "QUINTAL" };
 
 export function normalizeOrderQuantity(quantity: number) {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) {
@@ -78,14 +79,16 @@ export async function createDraftOrder(input: {
     const product = productsById.get(item.productId);
     if (!product) throw new Error("One or more products are inactive or unavailable");
     const quantity = normalizeOrderQuantity(item.quantity);
+    const selectedUnit = item.unit ?? (product.unit as "KG" | "QUINTAL");
     const line = calculateOrderLine({
       quantity,
-      capturedUnitPrice: Number(product.unitPrice),
+      capturedUnitPrice: Number((await getDailyPrice(item.productId, selectedUnit))?.unitPrice ?? NaN),
     });
+    if (!Number.isFinite(line.capturedUnitPrice)) throw new Error("No price is set for this product today");
     captured.push({
       productId: item.productId,
       quantity,
-      unit: product.unit,
+      unit: selectedUnit,
       unitPrice: line.capturedUnitPrice,
       itemTotal: line.itemTotal,
     });
@@ -256,14 +259,15 @@ export async function updateDraftOrder(
       ? await getActiveProducts(newProductIds, transaction)
       : [];
     const productsById = new Map(activeProducts.map((product) => [product.id, product]));
-    const captured = items.map((item) => {
+    const captured = await Promise.all(items.map(async (item) => {
       const existing = existingByProductId.get(item.productId);
       const product = existing ? null : productsById.get(item.productId);
       if (!existing && !product)
         throw new Error("One or more products are inactive or unavailable");
       const quantity = normalizeOrderQuantity(item.quantity);
-      const unitPrice = Number(existing?.capturedUnitPrice ?? product!.unitPrice);
-      const unit = existing?.capturedUnit ?? product!.unit;
+      const unit = (item.unit ?? existing?.capturedUnit ?? product!.unit) as "KG" | "QUINTAL";
+      const unitPrice = Number(existing?.capturedUnit === unit ? existing.capturedUnitPrice : (await getDailyPrice(item.productId, unit))?.unitPrice ?? NaN);
+      if (!Number.isFinite(unitPrice)) throw new Error("No price is set for this product today");
       const line = calculateOrderLine({
         quantity,
         capturedUnitPrice: unitPrice,
@@ -275,7 +279,7 @@ export async function updateDraftOrder(
         unitPrice: line.capturedUnitPrice,
         itemTotal: line.itemTotal,
       };
-    });
+    }));
 
     const total = calculateOrderTotal(captured.map((item) => item.itemTotal));
     const [updated] = await transaction

@@ -82,6 +82,7 @@ export default async function AdminPage() {
       navigation={[
         { href: "/admin", label: "Overview" },
         { href: "/admin/orders", label: "Orders" },
+        { href: "/admin/products", label: "Products & prices" },
         { href: "/admin/users", label: "Accounts & invitations" },
       ]}
     >
