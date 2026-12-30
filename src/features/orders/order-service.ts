@@ -44,7 +44,6 @@ export type OrderItemInput = {
   productId: string;
   quantity: number;
   unit?: ControlledUnit;
-  legacyUnitPrice?: number;
 };
 
 export function normalizeOrderQuantity(quantity: number) {
@@ -54,16 +53,19 @@ export function normalizeOrderQuantity(quantity: number) {
   return quantity;
 }
 
-export function resolveEditedUnitPrice(input: {
+export async function resolveEditedUnitPrice(input: {
+  productId: string;
   existingCapturedUnit?: string;
-  selectedUnit: string;
+  selectedUnit: ControlledUnit;
   existingCapturedUnitPrice?: string;
-  legacyUnitPrice?: number;
+  transaction: DatabaseTransaction;
 }) {
+  if (input.existingCapturedUnit === input.selectedUnit) {
+    return Number(input.existingCapturedUnitPrice);
+  }
   return Number(
-    input.existingCapturedUnit === input.selectedUnit
-      ? input.existingCapturedUnitPrice
-      : (input.legacyUnitPrice ?? NaN),
+    (await getDailyPrice(input.productId, input.selectedUnit, undefined, input.transaction))
+      ?.unitPrice ?? NaN,
   );
 }
 
@@ -289,11 +291,12 @@ export async function updateDraftOrder(
           throw new Error("One or more products are inactive or unavailable");
         const quantity = normalizeOrderQuantity(item.quantity);
         const unit = (item.unit ?? existing?.capturedUnit ?? product!.unit) as ControlledUnit;
-        const unitPrice = resolveEditedUnitPrice({
+        const unitPrice = await resolveEditedUnitPrice({
+          productId: item.productId,
           existingCapturedUnit: existing?.capturedUnit,
           selectedUnit: unit,
           existingCapturedUnitPrice: existing?.capturedUnitPrice,
-          legacyUnitPrice: item.legacyUnitPrice,
+          transaction,
         });
         if (!Number.isFinite(unitPrice)) throw new Error("No price is set for this product today");
         const line = calculateOrderLine({

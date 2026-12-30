@@ -36,7 +36,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
               productId: z.uuid(),
               quantity: z.number().int().positive(),
               unit: controlledUnitSchema.optional(),
-              legacyUnitPrice: z.number().nonnegative().optional(),
             }),
           )
           .min(1)

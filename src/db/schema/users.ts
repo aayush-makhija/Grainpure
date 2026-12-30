@@ -31,7 +31,7 @@ export const users = pgTable(
       .where(sql`${table.active} = true`),
     uniqueIndex("users_single_system_admin_idx")
       .on(table.role)
-      .where(sql`${table.role} = 'SYSTEM_ADMIN'`),
+      .where(sql`${table.role}::text = 'SYSTEM_ADMIN'`),
     index("users_role_active_idx").on(table.role, table.active),
   ],
 );

@@ -1,3 +1,4 @@
+import type { QueryResult } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
 
 const recoveryUrl = process.env.RECOVERY_DATABASE_URL?.trim();
@@ -11,7 +12,7 @@ process.env.DATABASE_URL = recoveryUrl;
 const { db } = await import("../src/db/index");
 
 type Row = Record<string, string | number | bigint>;
-const rows = <T extends Row>(result: unknown) => result as T[];
+const rows = <T extends Row>(result: QueryResult<T>): T[] => result.rows;
 const requiredTables = [
   "users",
   "orders",

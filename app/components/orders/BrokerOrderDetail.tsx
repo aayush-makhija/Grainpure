@@ -37,9 +37,7 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
   const [pendingAction, setPendingAction] = useState<"submit" | "cancel" | "save" | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editLines, setEditLines] = useState<Array<{ productId: string; quantity: string }>>([]);
-  const [products, setProducts] = useState<
-    Array<{ id: string; name: string; unitPrice: string; unit: string }>
-  >([]);
+  const [products, setProducts] = useState<Array<{ id: string; name: string; unit: string }>>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,9 +114,6 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
           items: editLines.map((line) => ({
             productId: line.productId,
             quantity: Number(line.quantity),
-            legacyUnitPrice: products.find((product) => product.id === line.productId)
-              ? Number(products.find((product) => product.id === line.productId)?.unitPrice)
-              : undefined,
           })),
         }),
       });
@@ -357,9 +352,7 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
                   <div className="grid gap-1.5 text-sm">
                     <span className="font-medium text-[#65736b]">Line total</span>
                     <span className="py-2.5 font-bold text-[#1f2c25]">
-                      {product
-                        ? `₹${(Number(product.unitPrice) * Number(line.quantity || 0)).toFixed(2)}`
-                        : "—"}
+                      {product ? "Calculated on save" : "—"}
                     </span>
                   </div>
                   <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type Unit = "KG" | "QUINTAL" | "TONNE" | "BAG" | "PIECE";
 const units: Unit[] = ["KG", "QUINTAL", "TONNE", "BAG", "PIECE"];
@@ -58,21 +58,32 @@ export function ProductPricingManager({
   );
   const [drafts, setDrafts] = useState<Record<string, PriceDraft>>({});
   const [loadingDate, setLoadingDate] = useState(false);
+  const [dateReady, setDateReady] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const priceRequestGeneration = useRef(0);
+  const loadedDate = useRef(date);
 
   async function loadDate(nextDate: string) {
+    const requestGeneration = ++priceRequestGeneration.current;
     const currentDraft = { prices, manualQuintal };
-    setDrafts((current) => ({ ...current, [date]: currentDraft }));
+    if (loadedDate.current === date) {
+      setDrafts((current) => ({ ...current, [date]: currentDraft }));
+    }
     setDate(nextDate);
+    setDateReady(false);
+    setSaving(null);
+    setLoadingDate(true);
     const cached = drafts[nextDate];
     if (cached) {
       setPrices(cached.prices);
       setManualQuintal(cached.manualQuintal);
+      loadedDate.current = nextDate;
+      setDateReady(true);
+      setLoadingDate(false);
       return;
     }
 
-    setLoadingDate(true);
     setMessage("");
     try {
       const response = await fetch(`/api/admin/products/prices?priceDate=${nextDate}`, {
@@ -111,39 +122,61 @@ export function ProductPricingManager({
           return [product.id, Boolean(initial.QUINTAL && initial.QUINTAL !== derivedQuintal)];
         }),
       );
+      if (requestGeneration !== priceRequestGeneration.current) return;
       setPrices(nextPrices);
       setManualQuintal(nextManual);
+      loadedDate.current = nextDate;
+      setDateReady(true);
       setDrafts((current) => ({
         ...current,
         [nextDate]: { prices: nextPrices, manualQuintal: nextManual },
       }));
     } catch (error) {
+      if (requestGeneration !== priceRequestGeneration.current) return;
+      setDateReady(false);
       setMessage(error instanceof Error ? error.message : "Prices could not be loaded");
     } finally {
-      setLoadingDate(false);
+      if (requestGeneration === priceRequestGeneration.current) {
+        setLoadingDate(false);
+      }
     }
   }
 
   async function save(productId: string) {
+    const saveDate = date;
+    const requestGeneration = priceRequestGeneration.current;
     setSaving(productId);
     setMessage("");
     try {
       for (const unit of units) {
-        if (unit === "QUINTAL" && !manualQuintal[productId]) continue;
+        if (unit === "QUINTAL" && !manualQuintal[productId]) {
+          const response = await fetch(
+            `/api/admin/products/prices?productId=${productId}&priceDate=${saveDate}&unit=QUINTAL`,
+            { method: "DELETE" },
+          );
+          if (!response.ok) throw new Error("Price could not be saved");
+          continue;
+        }
         const unitPrice = prices[productId]?.[unit] ?? "";
         if (!unitPrice) continue;
         const response = await fetch("/api/admin/products/prices", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId, priceDate: date, unit, unitPrice }),
+          body: JSON.stringify({ productId, priceDate: saveDate, unit, unitPrice }),
         });
         if (!response.ok) throw new Error("Price could not be saved");
       }
-      setMessage("Prices saved.");
+      if (requestGeneration === priceRequestGeneration.current && saveDate === date) {
+        setMessage("Prices saved.");
+      }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Price could not be saved");
+      if (requestGeneration === priceRequestGeneration.current && saveDate === date) {
+        setMessage(error instanceof Error ? error.message : "Price could not be saved");
+      }
     } finally {
-      setSaving(null);
+      if (requestGeneration === priceRequestGeneration.current && saveDate === date) {
+        setSaving(null);
+      }
     }
   }
 
@@ -216,7 +249,7 @@ export function ProductPricingManager({
             <button
               type="button"
               onClick={() => void save(product.id)}
-              disabled={saving === product.id || loadingDate}
+              disabled={saving === product.id || loadingDate || !dateReady}
               className="rounded-md bg-[#176b47] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
             >
               {saving === product.id ? "Saving…" : "Save prices"}

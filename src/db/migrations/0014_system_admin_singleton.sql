@@ -3,4 +3,4 @@
 -- inactive accounts, so the role cannot have a second holder.
 CREATE UNIQUE INDEX IF NOT EXISTS users_single_system_admin_idx
   ON users (role)
-  WHERE role = 'SYSTEM_ADMIN';
+  WHERE role::text = 'SYSTEM_ADMIN';

@@ -42,6 +42,6 @@ describe("role and account authorization", () => {
     expect(seed).toContain('role === "SYSTEM_ADMIN"');
     expect(seed).toContain("eq(users.role, role)");
     expect(migration).toContain("CREATE UNIQUE INDEX IF NOT EXISTS users_single_system_admin_idx");
-    expect(migration).toContain("WHERE role = 'SYSTEM_ADMIN'");
+    expect(migration).toContain("WHERE role::text = 'SYSTEM_ADMIN'");
   });
 });

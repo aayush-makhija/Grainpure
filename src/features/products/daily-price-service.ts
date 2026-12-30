@@ -22,6 +22,21 @@ export async function setDailyPrice(input: {
     .returning();
   return price;
 }
+export async function deleteDailyPrice(input: {
+  productId: string;
+  priceDate: Date;
+  unit: ControlledUnit;
+}) {
+  await db
+    .delete(productDailyPrices)
+    .where(
+      and(
+        eq(productDailyPrices.productId, input.productId),
+        eq(productDailyPrices.priceDate, input.priceDate),
+        eq(productDailyPrices.unit, input.unit),
+      ),
+    );
+}
 export async function getTodayPrices() {
   return db.select().from(productDailyPrices).where(eq(productDailyPrices.priceDate, todayUtc()));
 }
