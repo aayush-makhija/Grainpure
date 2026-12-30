@@ -44,15 +44,20 @@ Run `npm run db:backup -- backups/grainpure.dump` on the scheduled backup host. 
 Restore into an isolated database, never the application target:
 
 ```bash
+set -euo pipefail
 export RECOVERY_DATABASE_URL='postgresql://...isolated-restore-target...'
+export RECOVERY_BASELINE_FILE='backups/grainpure.dump.baseline.json'
 npm run db:restore -- backups/grainpure.dump
 DATABASE_URL="$RECOVERY_DATABASE_URL" npm run db:migrate
 npm run db:recovery-check
 ```
 
-`db:recovery-check` is the promotion gate. It verifies the migrated schema,
-validated foreign keys, order status history, dispatch history, replacement
-snapshots, and order audit events on `RECOVERY_DATABASE_URL`. Do not promote or
-reopen writes until this command exits successfully. The fixture-based
-integration suites are supplementary and do not replace this restore-target
-check.
+`db:backup` writes a `<backup-file>.baseline.json` sidecar containing row
+counts from the backup point. The recovery policy is exact counts for protected
+operational tables, with only explicitly recorded migration adjustments allowed;
+the known filler-product retirement is recorded automatically. `db:recovery-check`
+fails when the adjusted baseline does not match the restored data. The
+`set -euo pipefail` guard is required: a failed `db:restore` must stop the
+sequence before migrations or verification run. Do not promote or reopen writes
+until this gate exits successfully. The fixture-based integration suites are
+supplementary and do not replace this restore-target check.

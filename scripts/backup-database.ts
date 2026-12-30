@@ -5,3 +5,4 @@ if (!outputFile) throw new Error("Usage: tsx scripts/backup-database.ts <backup-
 
 await createDatabaseBackup(outputFile);
 console.log(`Backup completed: ${outputFile}`);
+console.log(`Recovery baseline completed: ${outputFile}.baseline.json`);

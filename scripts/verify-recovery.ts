@@ -1,9 +1,29 @@
+import { readFile } from "node:fs/promises";
 import type { QueryResult } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
 
 const recoveryUrl = process.env.RECOVERY_DATABASE_URL?.trim();
+const baselineFile = process.env.RECOVERY_BASELINE_FILE?.trim();
 if (!recoveryUrl) {
   throw new Error("RECOVERY_DATABASE_URL is required and must point to an isolated restore target");
+}
+if (!baselineFile) throw new Error("RECOVERY_BASELINE_FILE is required");
+
+type Metric = "products" | "orders" | "statusHistory" | "dispatches" | "replacements" | "audits";
+type RecoveryBaseline = {
+  version: number;
+  policy: string;
+  counts: Record<Metric, number>;
+  migrationAdjustments?: Partial<Record<Metric, number>>;
+};
+let baseline: RecoveryBaseline;
+try {
+  baseline = JSON.parse(await readFile(baselineFile, "utf8")) as RecoveryBaseline;
+} catch {
+  throw new Error(`Recovery baseline could not be read: ${baselineFile}`);
+}
+if (baseline.version !== 1 || !baseline.policy || !baseline.counts) {
+  throw new Error("Recovery baseline is invalid");
 }
 
 // Set the target before loading the database proxy so this check cannot
@@ -80,17 +100,36 @@ for (const [name, query] of checks) {
 
 const totals = rows<{
   orders: string;
+  products: string;
   status_history: string;
   dispatches: string;
   replacements: string;
   audits: string;
 }>(
   await db.execute(sql`SELECT
+    (SELECT count(*) FROM products)::text AS products,
     (SELECT count(*) FROM orders)::text AS orders,
     (SELECT count(*) FROM order_status_history)::text AS status_history,
     (SELECT count(*) FROM dispatches)::text AS dispatches,
     (SELECT count(*) FROM replacement_records)::text AS replacements,
     (SELECT count(*) FROM audit_events)::text AS audits`),
 )[0];
+
+const actualCounts: Record<Metric, number> = {
+  products: Number(totals.products),
+  orders: Number(totals.orders),
+  statusHistory: Number(totals.status_history),
+  dispatches: Number(totals.dispatches),
+  replacements: Number(totals.replacements),
+  audits: Number(totals.audits),
+};
+for (const metric of Object.keys(actualCounts) as Metric[]) {
+  const expected = baseline.counts[metric] + (baseline.migrationAdjustments?.[metric] ?? 0);
+  if (actualCounts[metric] !== expected) {
+    throw new Error(
+      `Recovery baseline mismatch for ${metric}: expected ${expected}, found ${actualCounts[metric]} (${baseline.policy})`,
+    );
+  }
+}
 
 console.log("Recovery database verified:", totals);
