@@ -4,7 +4,7 @@ import { brokers, customers, orderItems, orders, products, users } from "@/src/d
 import { parsePagination, parseSort } from "@/src/lib/pagination";
 
 export type OrderSearchQuery = {
-  role: "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
+  role: "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
   userId: string;
   search?: string;
   status?: string;

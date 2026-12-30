@@ -36,3 +36,30 @@ reconcile them before reopening writes.
 After recovery, verify login and role boundaries, order status and item totals,
 dispatch pending balances, latest audit events, and the ability to create one
 controlled test transaction.
+
+# Backup and recovery
+
+Run `npm run db:backup -- backups/grainpure.dump` on the scheduled backup host. This invokes the dedicated ESM backup entry point. Each run is staged in a unique directory under `backups/grainpure.dump.runs/`; after both files succeed, `backups/grainpure.dump.current/` is atomically updated to the completed run. Store encrypted dumps for 35 days, with weekly copies retained for 12 weeks. Backups must not be committed to source control.
+
+Restore into an isolated database, never the application target:
+
+```bash
+set -euo pipefail
+export RECOVERY_DATABASE_URL='postgresql://...isolated-restore-target...'
+export BACKUP_CURRENT='backups/grainpure.dump.current'
+export RECOVERY_BASELINE_FILE="$BACKUP_CURRENT/grainpure.dump.baseline.json"
+npm run db:restore -- "$BACKUP_CURRENT/grainpure.dump"
+DATABASE_URL="$RECOVERY_DATABASE_URL" npm run db:migrate
+npm run db:recovery-check
+```
+
+`db:backup` publishes a current run directory containing the dump and its
+`<dump-file>.baseline.json` sidecar with row counts from the backup point. The
+recovery policy is exact counts for protected
+operational tables, with only explicitly recorded migration adjustments allowed;
+the known filler-product retirement is recorded automatically. `db:recovery-check`
+fails when the adjusted baseline does not match the restored data. The
+`set -euo pipefail` guard is required: a failed `db:restore` must stop the
+sequence before migrations or verification run. Do not promote or reopen writes
+until this gate exits successfully. The fixture-based integration suites are
+supplementary and do not replace this restore-target check.

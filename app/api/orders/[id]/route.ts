@@ -7,6 +7,7 @@ import { getBrokerOrderDetailForUser } from "@/src/features/orders/order-queries
 import { recordOrderAudit } from "@/src/features/orders/audit";
 import { appendOrderStatusHistory } from "@/src/features/orders/order-history";
 import { db } from "@/src/db";
+import { controlledUnitSchema } from "@/src/lib/validation";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -30,7 +31,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .object({
         customerId: z.uuid().optional(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive() }))
+          .array(
+            z.object({
+              productId: z.uuid(),
+              quantity: z.number().int().positive(),
+              unit: controlledUnitSchema.optional(),
+            }),
+          )
           .min(1)
           .refine(
             (items) => new Set(items.map((item) => item.productId)).size === items.length,

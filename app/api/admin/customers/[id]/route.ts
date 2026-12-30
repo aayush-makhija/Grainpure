@@ -1,0 +1,5 @@
+import { z } from "zod";
+import { requireSessionRole } from "@/src/auth/guards";
+import { apiError } from "@/src/lib/api-errors";
+import { setAdminCustomerActive, updateAdminCustomer } from "@/src/features/customers/admin-customer-service";
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) { try { await requireSessionRole(["ADMIN"]); const id = (await params).id; const parsed = z.object({ name: z.string().trim().min(1).max(160).optional(), email: z.email().optional(), phone: z.string().max(40).optional(), billingAddress: z.string().max(500).optional(), deliveryAddress: z.string().max(500).optional(), active: z.boolean().optional() }).safeParse(await request.json()); if (!parsed.success) return apiError("VALIDATION_ERROR", "Customer details are invalid"); const { active, ...fields } = parsed.data; const customer = active === undefined ? await updateAdminCustomer(id, fields) : await setAdminCustomerActive(id, active); return customer ? Response.json({ customer }) : apiError("NOT_FOUND", "Customer was not found"); } catch { return apiError("PERMISSION_DENIED", "Admin access is required"); } }

@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { unitEnum } from "./enums";
-import { brokers } from "./users";
+import { brokers, users } from "./users";
 
 export const customers = pgTable(
   "customers",
@@ -54,4 +54,18 @@ export const products = pgTable(
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
   },
   (table) => [index("products_active_unit_idx").on(table.active, table.unit)],
+);
+
+export const productDailyPrices = pgTable(
+  "product_daily_prices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    priceDate: timestamp("price_date", { withTimezone: false }).notNull(),
+    unit: unitEnum("unit").notNull(),
+    unitPrice: numeric("unit_price", { precision: 14, scale: 2 }).notNull(),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("product_daily_prices_product_date_unit").on(table.productId, table.priceDate, table.unit)],
 );

@@ -1,18 +1,18 @@
 export type SessionAccount = {
   id: string;
-  role: "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
+  role: "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
   active: boolean;
 };
 
 export type SessionToken = {
   sub?: string;
-  role?: "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
+  role?: "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
   active?: boolean;
 };
 
 export async function refreshSessionToken(
   token: SessionToken,
-  user: { id: string; role: "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR" } | undefined,
+  user: { id: string; role: "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR" } | undefined,
   findAccount: (id: string) => Promise<SessionAccount | null>,
 ): Promise<SessionToken> {
   const accountId = user?.id ?? token.sub;

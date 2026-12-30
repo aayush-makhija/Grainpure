@@ -1,0 +1,3 @@
+-- Intentionally non-destructive. Fixture product retirement belongs to the
+-- earlier catalog migrations; production migrations must not remove products,
+-- orders, or append-only operational history.
