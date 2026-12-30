@@ -7,6 +7,7 @@ import { listBrokerOrdersForUser } from "@/src/features/orders/order-queries";
 import { recordOrderAudit } from "@/src/features/orders/audit";
 import { db } from "@/src/db";
 import { structuredLog } from "@/src/lib/logger";
+import { controlledUnitSchema } from "@/src/lib/validation";
 
 export async function GET(request: Request) {
   try {
@@ -36,7 +37,13 @@ export async function POST(request: Request) {
       .object({
         customerId: z.uuid(),
         items: z
-          .array(z.object({ productId: z.uuid(), quantity: z.number().int().positive(), unit: z.enum(["KG", "QUINTAL"]) }))
+          .array(
+            z.object({
+              productId: z.uuid(),
+              quantity: z.number().int().positive(),
+              unit: controlledUnitSchema,
+            }),
+          )
           .min(1)
           .refine(
             (items) => new Set(items.map((item) => item.productId)).size === items.length,

@@ -116,6 +116,9 @@ export function BrokerOrderDetail({ orderId }: { orderId: string }) {
           items: editLines.map((line) => ({
             productId: line.productId,
             quantity: Number(line.quantity),
+            legacyUnitPrice: products.find((product) => product.id === line.productId)
+              ? Number(products.find((product) => product.id === line.productId)?.unitPrice)
+              : undefined,
           })),
         }),
       });

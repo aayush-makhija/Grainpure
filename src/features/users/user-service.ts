@@ -1,7 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/src/db";
 import { brokers, users, warehouseSupervisors } from "@/src/db/schema";
 import { hashPassword } from "@/src/auth/password";
+import { LEGACY_MANAGED_USER_ROLES } from "@/src/auth/authorization";
 import { recordUserAudit } from "./audit";
 
 export async function createRoleUser(
@@ -67,7 +68,11 @@ export async function setUserActive(
         deactivatedAt: active ? null : new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(users.id, id))
+      // This route predates System Admin and is only allowed to manage
+      // operational Broker and Warehouse Supervisor accounts. Keep the role
+      // predicate in the mutation itself so a stale listing or crafted ID
+      // cannot change an Admin or System Admin account.
+      .where(and(eq(users.id, id), inArray(users.role, LEGACY_MANAGED_USER_ROLES)))
       .returning();
     if (!user) return null;
 

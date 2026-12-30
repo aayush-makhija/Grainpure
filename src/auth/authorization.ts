@@ -1,5 +1,13 @@
 export type Role = "SYSTEM_ADMIN" | "ADMIN" | "BROKER" | "WAREHOUSE_SUPERVISOR";
 
+export const LEGACY_MANAGED_USER_ROLES = ["BROKER", "WAREHOUSE_SUPERVISOR"] as const;
+
+export function isLegacyManagedUserRole(
+  role: Role,
+): role is (typeof LEGACY_MANAGED_USER_ROLES)[number] {
+  return (LEGACY_MANAGED_USER_ROLES as readonly Role[]).includes(role);
+}
+
 export type AuthIdentity = {
   id: string;
   role: Role;

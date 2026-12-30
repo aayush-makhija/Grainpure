@@ -12,7 +12,24 @@ export async function GET() {
       getActiveProducts(),
       getTodayPrices(),
     ]);
-    return Response.json({ customers, products: products.map((product) => ({ ...product, dailyPrices: prices.filter((price) => price.productId === product.id) })) });
+    return Response.json({
+      customers,
+      products: products.map((product) => {
+        const dailyPrices = prices.filter((price) => price.productId === product.id);
+        const kgPrice = dailyPrices.find((price) => price.unit === "KG");
+        const hasExplicitQuintal = dailyPrices.some((price) => price.unit === "QUINTAL");
+        return {
+          ...product,
+          dailyPrices:
+            kgPrice && !hasExplicitQuintal
+              ? [
+                  ...dailyPrices,
+                  { unit: "QUINTAL", unitPrice: (Number(kgPrice.unitPrice) * 100).toFixed(2) },
+                ]
+              : dailyPrices,
+        };
+      }),
+    });
   } catch {
     return apiError("PERMISSION_DENIED", "Broker access is required");
   }

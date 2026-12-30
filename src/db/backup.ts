@@ -4,6 +4,10 @@ const execFileAsync = promisify(execFile);
 export async function createDatabaseBackup(outputFile: string) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required");
-  await execFileAsync("pg_dump", ["--format=custom", "--no-owner", "--file", outputFile, url]);
+  try {
+    await execFileAsync("pg_dump", ["--format=custom", "--no-owner", "--file", outputFile, url]);
+  } catch {
+    throw new Error("Database backup failed");
+  }
   return outputFile;
 }

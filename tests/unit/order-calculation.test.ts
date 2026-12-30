@@ -3,6 +3,7 @@ import {
   calculateOrderLine,
   calculateOrderTotal,
   normalizeOrderQuantity,
+  resolveEditedUnitPrice,
   validateOrderItems,
 } from "../../src/features/orders/order-service";
 
@@ -33,5 +34,25 @@ describe("order calculations", () => {
     expect(() => normalizeOrderQuantity(0)).toThrow(
       "Item quantities must be positive whole numbers",
     );
+  });
+
+  it("retains captured price for unchanged units and uses legacy price for new or changed units", () => {
+    expect(
+      resolveEditedUnitPrice({
+        existingCapturedUnit: "KG",
+        selectedUnit: "KG",
+        existingCapturedUnitPrice: "125.50",
+        legacyUnitPrice: 999,
+      }),
+    ).toBe(125.5);
+    expect(resolveEditedUnitPrice({ selectedUnit: "KG", legacyUnitPrice: 99.25 })).toBe(99.25);
+    expect(
+      resolveEditedUnitPrice({
+        existingCapturedUnit: "KG",
+        selectedUnit: "QUINTAL",
+        existingCapturedUnitPrice: "125.50",
+        legacyUnitPrice: 150,
+      }),
+    ).toBe(150);
   });
 });

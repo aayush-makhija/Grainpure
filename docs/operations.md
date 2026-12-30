@@ -36,9 +36,23 @@ reconcile them before reopening writes.
 After recovery, verify login and role boundaries, order status and item totals,
 dispatch pending balances, latest audit events, and the ability to create one
 controlled test transaction.
+
 # Backup and recovery
 
-Run `npm run db:backup -- backups/grainpure.dump` on the scheduled backup host. Store encrypted dumps for 35 days, with weekly copies retained for 12 weeks. Backups must not be committed to source control.
+Run `npm run db:backup -- backups/grainpure.dump` on the scheduled backup host. This invokes the dedicated ESM backup entry point. Store encrypted dumps for 35 days, with weekly copies retained for 12 weeks. Backups must not be committed to source control.
 
-Restore into an isolated database with `npm run db:restore -- backups/grainpure.dump`, then run `npm run db:migrate` and `npm run test:integration`. The recovery check must confirm migrated schema, foreign-key integrity, order status history, dispatch history, replacement snapshots, and audit events before promotion.
+Restore into an isolated database, never the application target:
 
+```bash
+export RECOVERY_DATABASE_URL='postgresql://...isolated-restore-target...'
+npm run db:restore -- backups/grainpure.dump
+DATABASE_URL="$RECOVERY_DATABASE_URL" npm run db:migrate
+npm run db:recovery-check
+```
+
+`db:recovery-check` is the promotion gate. It verifies the migrated schema,
+validated foreign keys, order status history, dispatch history, replacement
+snapshots, and order audit events on `RECOVERY_DATABASE_URL`. Do not promote or
+reopen writes until this command exits successfully. The fixture-based
+integration suites are supplementary and do not replace this restore-target
+check.

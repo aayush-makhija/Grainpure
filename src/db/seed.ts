@@ -15,7 +15,12 @@ async function seedUser(
   resetExistingAccount: boolean,
 ) {
   const normalizedEmail = email.trim().toLowerCase();
-  const existing = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
+  // System Admin is a singleton role. Resolve it by role first so changing
+  // SEED_SYSTEM_ADMIN_EMAIL cannot provision a second account.
+  const existing =
+    role === "SYSTEM_ADMIN"
+      ? await db.select().from(users).where(eq(users.role, role)).limit(1)
+      : await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
   if (existing.length > 0) {
     if (!resetExistingAccount) return existing[0];
 
@@ -23,6 +28,7 @@ async function seedUser(
       .update(users)
       .set({
         name,
+        email: normalizedEmail,
         role,
         passwordHash: await hashPassword(password),
         active: true,
