@@ -1,7 +1,9 @@
 import { execFile } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { basename, dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
-import { neonConfig, Pool } from "@neondatabase/serverless";
+import { neonConfig, Pool, type PoolClient } from "@neondatabase/serverless";
 import ws from "ws";
 
 neonConfig.webSocketConstructor = ws;
@@ -19,9 +21,16 @@ const fillerProductRemovalMigrationTimestamp = 1797952000000;
 export async function createDatabaseBackup(outputFile: string) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required");
+  const runDirectory = join(`${outputFile}.runs`, randomUUID());
+  const runDump = join(runDirectory, basename(outputFile));
+  const runBaseline = `${runDump}.baseline.json`;
+  const currentLink = `${outputFile}.current`;
+  const currentLinkTemp = `${currentLink}.${randomUUID()}.tmp`;
   const pool = new Pool({ connectionString: url });
-  const client = await pool.connect();
+  let client: PoolClient | undefined;
   try {
+    await mkdir(runDirectory, { recursive: true });
+    client = await pool.connect();
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const snapshotResult = await client.query<{ snapshot: string }>(
       "SELECT pg_export_snapshot() AS snapshot",
@@ -34,7 +43,7 @@ export async function createDatabaseBackup(outputFile: string) {
       "--snapshot",
       snapshot,
       "--file",
-      outputFile,
+      runDump,
       url,
     ]);
 
@@ -65,7 +74,7 @@ export async function createDatabaseBackup(outputFile: string) {
     );
     const counts = result.rows[0];
     await writeFile(
-      `${outputFile}.baseline.json`,
+      runBaseline,
       `${JSON.stringify(
         {
           version: 1,
@@ -88,11 +97,16 @@ export async function createDatabaseBackup(outputFile: string) {
       "utf8",
     );
     await client.query("COMMIT");
+
+    await symlink(relative(dirname(currentLink), runDirectory), currentLinkTemp, "dir");
+    await rename(currentLinkTemp, currentLink);
   } catch {
-    await client.query("ROLLBACK").catch(() => undefined);
+    await client?.query("ROLLBACK").catch(() => undefined);
+    await rm(currentLinkTemp, { force: true }).catch(() => undefined);
+    await rm(runDirectory, { recursive: true, force: true }).catch(() => undefined);
     throw new Error("Database backup or recovery baseline failed");
   } finally {
-    client.release();
+    client?.release();
     await pool.end();
   }
   return outputFile;
